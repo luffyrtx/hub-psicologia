@@ -5,6 +5,7 @@
     ['Como agendo as sessões do mês de uma vez?', 'Em Agenda, toque em Criar, escolha o paciente, o dia e a hora e, na aba "Online e repetição", escolha "Toda semana" e quantas sessões.'],
     ['Como remarco uma sessão?', 'Toque na sessão (na Agenda ou em Hoje) e em Remarcar. Escolha a nova data e hora: a sessão antiga fica como remarcada e o plano vai junto.'],
     ['Como registro um pagamento?', 'Em Financeiro, toque em Lançar pagamento. Para dar baixa em vários de uma vez, marque as caixinhas da lista e toque em "Marcar como pagos".'],
+    ['O paciente pagou só uma parte. Como registro?', 'Em Financeiro, toque em Receber parte no pagamento pendente (ou escolha "Pago parcialmente" ao lançar). Informe quanto chegou: esse valor vira um pagamento pago e o que falta fica pendente, com o vencimento que você escolher.'],
     ['Como vejo quantas sessões faltam?', 'Em Pacientes, cada ficha mostra realizadas, restantes, a próxima e a última sessão. Com pacote, o HUB avisa quando está acabando.'],
     ['O que é o prontuário e quem vê?', 'É onde ficam pauta, atividades, anotações e anexos de cada sessão. Só a psicóloga abre, com PIN. Não aparece em relatórios nem em avisos.'],
     ['Esqueci o PIN do prontuário.', 'Na tela do PIN, toque em "Esqueci o PIN". Você confirma com a senha da conta e cria um novo. Nada do prontuário se perde.'],

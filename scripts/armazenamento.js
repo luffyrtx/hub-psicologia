@@ -29,4 +29,18 @@
     tabelas: TABELAS.concat(CLINICO),
     limpar: function () { TABELAS.concat(CLINICO, 'conta').forEach(function (t) { localStorage.removeItem(K + t); }); if (Hub.arquivos) Hub.arquivos.limpar(); }
   };
+  /* No programa do Windows sem conta (modo local), tudo é espelhado na pasta escolhida (criptografado). */
+  Hub.ligarEspelho = function () {
+    var KEYS = TABELAS.concat(CLINICO, 'conta'), tm = null, b = Hub.bancoLocal;
+    var foto = function () { var o = {}; KEYS.forEach(function (k) { o[k] = localStorage.getItem(K + k); }); return o; };
+    var temConta = function () { return !!localStorage.getItem(K + 'conta'); };
+    /* Nunca grava um retrato vazio por cima da pasta (se o navegador perder os dados, a pasta continua a salvo). */
+    function agora() { clearTimeout(tm); if (!temConta()) return Promise.resolve(); return Hub.disco.gravar('local:snap', foto()).catch(function () { Hub.aviso('Não foi possível gravar na pasta dos dados.'); }); }
+    ['gravar', 'salvarConta'].forEach(function (m) { var f = b[m]; b[m] = function () { var r = f.apply(this, arguments); clearTimeout(tm); tm = setTimeout(agora, 250); return r; }; });
+    var limpar0 = b.limpar; b.limpar = function () { clearTimeout(tm); var r = limpar0.apply(this, arguments); Hub.disco.apagar('local:snap'); return r; };
+    window.addEventListener('pagehide', function () { if (temConta() && Hub.disco.gravarSinc) Hub.disco.gravarSinc('local:snap', foto()); });
+    return Hub.disco.ler('local:snap').then(function (o) {
+      if (o) KEYS.forEach(function (k) { if (o[k] != null) localStorage.setItem(K + k, o[k]); else localStorage.removeItem(K + k); }); else if (localStorage.getItem(K + 'conta')) agora();
+    }).catch(function () { });
+  };
 })();

@@ -7,9 +7,9 @@
   por isso essa chave pode ficar no site. Passo a passo completo no LEIA-ME.md.
 
   Exemplo:
-  */ 
-
-  window.HUB_SUPABASE = { url: 'https://pyszkvmuwbrydpkjptjt.supabase.co', chave: 'sb_publishable_sbMsaMpgFfjplckj55B2nw_hMRsSaLh' };
+  window.HUB_SUPABASE = { url: 'https://xxxxxxxx.supabase.co', chave: 'sb_publishable_...' };
+*/
+window.HUB_SUPABASE = window.HUB_SUPABASE || null;
 /* Lembretes no celular (opcional): chave PÚBLICA gerada por "node gerar-chaves-push.js". Veja o LEIA-ME. */
 window.HUB_PUSH_PUBLICA = window.HUB_PUSH_PUBLICA || '';
 window.Hub = { nome: 'HUB psicologia' };

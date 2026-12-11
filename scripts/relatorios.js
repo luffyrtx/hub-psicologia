@@ -92,7 +92,7 @@
       { name: 'Resumo', rows: [['Indicador', 'Valor']].concat(resumoLinhas(C).map(function (r) { return [r[0], String(r[1])]; })), widths: [28, 18] },
       { name: 'Frequência', rows: [['Paciente', 'Realizadas', 'Faltas', 'Justificadas', 'Canceladas/remarcadas', 'Comparecimento']].concat(C.freq), widths: [30, 12, 10, 12, 22, 16] },
       { name: 'Financeiro', rows: [['Paciente', 'Sessões', 'Recebido', 'Em aberto', 'Atrasado', 'Saldo devedor']].concat(C.fin), widths: [30, 10, 14, 14, 14, 16] },
-      { name: 'Pagamentos', rows: [['Data', 'Paciente', 'Valor', 'Forma', 'Situação', 'Referente a']].concat(D.pg.map(function (x) { return [x.data, nome(D, x.pacienteId), +x.valor || 0, x.forma, Hub.statusPgto(x), x.descricao || '']; })), widths: [12, 30, 12, 14, 12, 30] },
+      { name: 'Pagamentos', rows: [['Data', 'Paciente', 'Valor', 'Forma', 'Situação', 'Referente a', 'Parcial', 'Valor total da cobrança']].concat(D.pg.map(function (x) { return [x.data, nome(D, x.pacienteId), +x.valor || 0, x.forma, Hub.statusPgto(x), x.descricao || '', x.grupo ? 'Sim' : '', x.total || '']; })), widths: [12, 30, 12, 14, 12, 30, 10, 22] },
       { name: 'Sessões', rows: [['Data', 'Hora', 'Paciente', 'Situação', 'Modalidade']].concat(D.ss.map(function (s) { return [s.data, s.hora, nome(D, s.pacienteId), s.status, s.modalidade]; })), widths: [12, 8, 30, 16, 14] }]);
   };
 })();

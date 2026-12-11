@@ -12,7 +12,7 @@
   Hub.entrar = function () {
     document.getElementById('abas').innerHTML = abas().map(function (a) { return '<button class="tab" data-acao="ir" data-ir="' + a[0] + '">' + Hub.ic(a[2]) + a[1] + '</button>'; }).join('');
     document.getElementById('abas-baixo').innerHTML = abas().map(function (a) { return '<button data-acao="ir" data-ir="' + a[0] + '">' + Hub.ic(a[2]) + '<span>' + a[1] + '</span></button>'; }).join('');
-    document.getElementById('sair').hidden = !Hub.nuvemAtiva; Hub.aplicarTema(Hub.banco.conta()); document.getElementById('aplicativo').hidden = false; Hub.mostrar(); if (Hub.ajudaIniciar) Hub.ajudaIniciar();
+    document.getElementById('sair').hidden = !Hub.nuvemAtiva; if (Hub.nuvemAtiva && Hub.banco === Hub.bancoNuvem && !Hub.sincLigada) { Hub.sincLigada = true; Hub.bancoNuvem.aoMudarSinc(function () { Hub.atualizarSinc(); if (Hub.estado.aba === 'ajustes' && !document.getElementById('modais').innerHTML && Hub.sincPreencher) Hub.sincPreencher(); }); } if (Hub.atualizarSinc) Hub.atualizarSinc(); Hub.aplicarTema(Hub.banco.conta()); document.getElementById('aplicativo').hidden = false; Hub.mostrar(); if (Hub.ajudaIniciar) Hub.ajudaIniciar();
   };
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); Hub.pedidoInstalar = e; document.getElementById('instalar').hidden = false; });
   Hub.acoes.instalar = function () { var e = Hub.pedidoInstalar; if (!e) return; e.prompt(); Hub.pedidoInstalar = null; document.getElementById('instalar').hidden = true; };
@@ -28,7 +28,8 @@
     setTimeout(function () {
       if (Hub.nuvemAtiva) { Hub.iniciarNuvem(); return; }
       if (window.HUB_SUPABASE) { Hub.carregando(false); var en = document.getElementById('entrada'); en.hidden = false; en.textContent = 'Não foi possível carregar o Supabase. Confira a configuração.'; return; }
-      Hub.carregando(false); if (Hub.banco.conta()) Hub.entrar(); else Hub.telaPrimeiroAcesso(); }, 800);
+      (Hub.desktop ? Hub.ligarEspelho() : Promise.resolve()).then(function () { Hub.carregando(false); if (Hub.banco.conta()) Hub.entrar(); else Hub.telaPrimeiroAcesso(); });
+    }, 800);
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 })();

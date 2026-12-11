@@ -1,10 +1,11 @@
 /* Lembretes no celular (push). Só no modo online e depois de configurar a chave pública (veja o LEIA-ME). */
 (function () {
-  var suporta = function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; };
+  var suporta = function () { return !Hub.desktop && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; };
   var chave = function () { return window.HUB_PUSH_PUBLICA || ''; };
   var cfg = function () { try { return JSON.parse(localStorage.getItem('hub_push') || '{}'); } catch (e) { return {}; } };
   function b64(s) { var b = (s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'), r = atob(b), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
-  var reg = function () { return navigator.serviceWorker.ready; };
+  /* Sem service worker registrado (programa do Windows, arquivo local) o "ready" nunca termina: por isso o limite de tempo. */
+  var reg = function () { return Promise.race([navigator.serviceWorker.ready, new Promise(function (ok, no) { setTimeout(function () { no(new Error('sem service worker')); }, 3000); })]); };
   var atual = function () { return reg().then(function (r) { return r.pushManager.getSubscription(); }); };
   function enviar(sub) {
     var j = sub.toJSON(), c = cfg();
@@ -24,7 +25,7 @@
           : '<button class="btn primary" data-acao="push-ativar">' + Hub.ic('bell') + 'Ativar neste aparelho</button>');
       var mudou = function () { localStorage.setItem('hub_push', JSON.stringify({ ant: document.getElementById('pu-ant').value, res: document.getElementById('pu-res').value })); atual().then(function (s) { if (s) enviar(s).then(function () { Hub.aviso('Combinado.'); }); }); };
       if (sub) { document.getElementById('pu-ant').addEventListener('change', mudou); document.getElementById('pu-res').addEventListener('change', mudou); }
-    });
+    }).catch(function () { var b = document.getElementById('card-push'); if (b) b.innerHTML = topo + '<p class="sub">Os lembretes precisam do app instalado, aberto por um endereço seguro (https).</p>'; });
   };
   Hub.acoes['push-ativar'] = function () {
     Notification.requestPermission().then(function (p) {

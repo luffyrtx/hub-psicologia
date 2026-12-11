@@ -3,7 +3,11 @@
 Sistema web (PWA) para psicóloga autônoma: pacientes, agenda, sessões, pagamentos, relatórios e prontuário protegido.
 Tudo em HTML/CSS/JS puro, sem instalar nada. Hospedagem na Vercel, banco no Supabase, código no GitHub.
 
-## Dois jeitos de usar
+## Três jeitos de usar
+- **Programa para Windows** (pasta `desktop/`): janela própria, dados numa pasta que a psicóloga escolhe, funciona **sem internet** e sincroniza com o site quando a conexão volta. Veja a seção "Programa para Windows" abaixo.
+- **Site/celular instalado (PWA)**: o mesmo sistema pelo navegador, também com uso sem internet depois da primeira visita.
+
+## Dois modos de dados
 - **Demonstração** (padrão): não precisa de conta nenhuma. Os dados ficam só no seu navegador. Serve para conhecer o sistema.
 - **Online** (com Supabase): login, cadastro, secretária, dados na nuvem e isolamento entre consultórios.
 
@@ -37,6 +41,30 @@ O HUB avisa antes de cada sessão, mesmo com o app fechado. O texto do aviso mos
 4. Faça um novo deploy. Depois crie uma tarefa grátis em cron-job.org (ou outro agendador) que chame **a cada 5 minutos** `https://SEU-SITE/api/push?a=cron` com o cabeçalho `Authorization: Bearer SEU_CRON_SECRET`.
 5. No celular, instale o app e vá em **Ajustes → Lembretes no celular → Ativar neste aparelho**. Use "Enviar teste" para conferir. No iPhone o app precisa estar instalado na Tela de Início.
 
+## 4) Programa para Windows (com e sem internet)
+**O que ele faz**
+- Abre numa janela própria, com ícone, como qualquer programa.
+- Na primeira vez pergunta onde guardar os dados (sugestão: Documentos\HUB psicologia). Os arquivos ficam **criptografados** nessa pasta. A chave de criptografia é protegida pela conta do Windows (DPAPI): os arquivos só abrem neste computador, nesta conta. Dá para abrir ou mudar a pasta em **Ajustes → Sincronização**.
+- **Sem internet** ela agenda, cadastra, lança pagamentos (inclusive parciais), mexe no prontuário e anexa arquivos normalmente. Tudo fica guardado e entra numa fila ("pendentes").
+- **Com internet** o HUB envia a fila e baixa o que mudou (outro computador, celular, secretária). O indicador no topo mostra "Sincronizado", "Offline · 3 pendentes" ou "Sincronizando…".
+- Se duas pessoas mudarem o mesmo registro ao mesmo tempo (uma delas sem internet), o HUB **não sobrescreve em silêncio**: em Ajustes → Sincronização aparece "Manter a minha" ou "Usar a do outro".
+- A primeira entrada em cada computador precisa de internet (para entrar na conta e baixar os dados).
+
+**Como instalar**
+1. Opção rápida: use a pasta já pronta `HUB-psicologia-Windows` (programa portátil). Descompacte num lugar fixo, abra `HUB psicologia.exe` e, se quiser, crie um atalho na Área de Trabalho. Como o programa não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
+2. Opção com instalador (atalhos e desinstalador): suba o projeto para o GitHub, abra a aba **Actions → Gerar o programa do Windows → Run workflow**. Quando terminar, baixe o instalador em *Artifacts*. É grátis e não precisa de Windows na sua máquina.
+
+**Antes de gerar** preencha `scripts/configuracao.js` (passo 2 acima). O programa usa a mesma configuração do site.
+
+**Limites do programa**
+- Só Windows 10/11 de 64 bits. Não há atualização automática: para atualizar, gere de novo e troque os arquivos (a pasta dos dados não é tocada).
+- Se a pasta dos dados for copiada para outro computador, os arquivos não abrem (a chave fica no Windows de origem). Nesse caso, entre online no novo computador e o HUB baixa tudo. Use também "Baixar cópia" de vez em quando.
+- Se o computador for roubado ou perdido, use o BitLocker e senha do Windows: quem tem acesso à conta do Windows tem acesso aos dados.
+- Não há lembrete por push no programa do Windows (o push é do celular/navegador).
+
+## Pagamento parcial
+Em **Financeiro**, ao lançar um pagamento escolha "Pago parcialmente" (ou toque em **Receber parte** num pendente). Informe quanto chegou: esse valor vira um pagamento pago, com a sua data e forma, e o que falta fica como pendente, com o vencimento que você escolher. As partes ficam ligadas à cobrança original ("parcial", "de R$ 200,00"), cada uma tem o seu comprovante, e o saldo devedor do paciente já considera o que falta.
+
 ## Secretária
 Em **Ajustes → Equipe**, a psicóloga convida o e-mail da secretária. A secretária abre o site, clica em **Criar conta** com esse mesmo e-mail e já entra no consultório. Ela vê agenda, pacientes e financeiro. Ela não vê o prontuário (isso é garantido no banco, não só na tela) e não consegue excluir paciente nem sessão que tenha plano.
 
@@ -62,5 +90,5 @@ Hoje (com confirmação das sessões e lembrete por WhatsApp), Agenda (dia, sema
 - `estilos/aparencia.css`: todo o visual.
 - `scripts/`: um assunto por arquivo (agenda, pacientes, financeiro, relatorios, prontuario, ajustes…).
 - `scripts/nuvem.js`: ligação com o Supabase. `scripts/acesso.js`: login e cadastro. `scripts/armazenamento.js`: modo demonstração.
-- `banco/`: SQL de criação/atualização e de verificação. `api/`: função da Vercel dos lembretes.
+- `banco/`: SQL de criação/atualização e de verificação. `api/`: função da Vercel dos lembretes. `desktop/`: programa do Windows. `.github/workflows/`: gera o instalador do Windows no GitHub.
 - `scripts/supabase-cliente.js`: biblioteca oficial do Supabase (versão 2.120.0), guardada aqui para não depender de site externo.

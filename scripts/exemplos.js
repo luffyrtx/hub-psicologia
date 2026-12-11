@@ -16,6 +16,7 @@
       }
       if (i === 2) Hub.banco.salvar('pagamentos', { pacienteId: p.id, valor: 4 * d[1], data: Hub.soma(hoje, -6), forma: d[3], pago: false, descricao: 'Pacote de 4 sessões', recibo: false, exemplo: true });
       if (i === 1) Hub.banco.salvar('pagamentos', { pacienteId: p.id, valor: d[1], data: Hub.soma(hoje, 5), forma: d[3], pago: false, descricao: 'Sessão avulsa', recibo: false, exemplo: true });
+      if (i === 3) { var gp = Hub.id(); Hub.banco.salvar('pagamentos', { pacienteId: p.id, valor: 80, data: Hub.soma(hoje, -2), forma: d[3], pago: true, descricao: 'Sessão avulsa (parcial)', recibo: false, grupo: gp, total: 160, exemplo: true }); Hub.banco.salvar('pagamentos', { pacienteId: p.id, valor: 80, data: Hub.soma(hoje, 3), forma: d[3], pago: false, descricao: 'Sessão avulsa (parcial)', recibo: false, grupo: gp, total: 160, exemplo: true }); }
       if (i === 0 && feitas.length && proxima) {
         var it = function (t, f) { return { id: Hub.id(), texto: t, feito: f }; };
         Hub.banco.salvar('planos', { sessaoId: feitas[feitas.length - 1].id, pacienteId: p.id, pauta: [it('Acolhimento e como a pessoa chegou', true), it('Revisar registro de pensamentos', true)], atividades: [it('Diário de emoções', false)], anotacoes: 'Exemplo de anotação: combinar como será o diário de emoções.', exemplo: true });

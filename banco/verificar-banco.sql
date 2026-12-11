@@ -13,3 +13,8 @@ select id as pasta_de_arquivos, case when public then 'ERRO: pública' else 'ok:
 
 select count(*) as gatilho_de_cadastro, case when count(*) = 1 then 'ok' else 'ERRO' end as situacao
 from pg_trigger where tgname = 'hub_novo_usuario';
+
+select count(*) as colunas_novas, case when count(*) = 3 then 'ok' else 'ERRO: rode o criar-banco.sql de novo' end as situacao
+from information_schema.columns where table_schema = 'public'
+  and ((table_name = 'sessoes' and column_name = 'atualizado_em') or (table_name = 'pagamentos' and column_name in ('atualizado_em', 'grupo')));
+

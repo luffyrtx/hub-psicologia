@@ -185,3 +185,9 @@ label.btn{margin:0}.tabs{overflow-x:auto}
 .tour-card{position:fixed;background:var(--surface);color:var(--fg);border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.4)}.tour-card p{margin:6px 0 12px;color:var(--muted)}.tour-card .rodape-d{margin-top:0;align-items:center}
 .lote{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;margin-bottom:10px}
 th.ck,td.ck{width:36px;padding-right:0}td.ck input,th.ck input{width:18px;height:18px;min-height:0;margin:0}
+/* ---- indicador de sincronização ---- */
+.sinc{display:inline-flex;align-items:center;gap:7px;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:7px 12px;font-weight:600;font-size:.82em;white-space:nowrap;min-height:34px}
+.sinc:hover{background:rgba(255,255,255,.28)}.sinc .ponto{width:9px;height:9px;border-radius:50%;background:#7CF0A5;box-shadow:0 0 0 3px rgba(124,240,165,.25)}
+.sinc[data-estado=offline] .ponto{background:#FFD166;box-shadow:0 0 0 3px rgba(255,209,102,.25)}.sinc[data-estado=erro] .ponto,.sinc[data-estado=login] .ponto{background:#FF8A80;box-shadow:0 0 0 3px rgba(255,138,128,.25)}
+.sinc[data-estado=sincronizando] .ponto,.sinc[data-estado=parado] .ponto{background:#fff;animation:pulsa 1s ease-in-out infinite}
+@media(max-width:760px){.sinc{padding:7px 9px}.sinc span{display:none}}

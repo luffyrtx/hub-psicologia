@@ -17,8 +17,8 @@
     var pf = c.tipo === 'pf', lista = pg.filter(function (x) { return E.filtroF === 'todos' || Hub.statusPgto(x) === E.filtroF; }).sort(function (a, b) { return b.data.localeCompare(a.data); });
     var linhas = lista.map(function (x) {
       var p = ps.find(function (q) { return q.id === x.pacienteId; }), st = Hub.statusPgto(x);
-      return '<tr data-acao="editar-pgto" data-id="' + Hub.esc(x.id) + '" class="clicavel"><td class="ck" data-acao="nada">' + (x.pago ? '' : '<input type="checkbox" data-acao="sel-pg" data-id="' + Hub.esc(x.id) + '"' + (E.selPg[x.id] ? ' checked' : '') + ' aria-label="Selecionar">') + '</td><td>' + Hub.dataCurta(x.data) + '</td><td class="wrap">' + Hub.esc(p ? p.nome : '(removido)') + '</td><td>' + Hub.moeda(x.valor) + '</td><td>' + Hub.esc(x.forma) + '</td><td><span class="pill ' + { pago: 'ok', pendente: 'warn', atrasado: 'bad' }[st] + '">' + st + '</span></td>' +
-        (pf ? '<td>' + (x.recibo ? 'Emitido' : (x.pago ? 'Falta emitir' : '—')) + '</td>' : '') + '<td>' + (x.pago ? '' : '<button class="btn sm" data-acao="pagar-agora" data-id="' + Hub.esc(x.id) + '">Marcar pago</button>') + '</td></tr>';
+      return '<tr data-acao="editar-pgto" data-id="' + Hub.esc(x.id) + '" class="clicavel"><td class="ck" data-acao="nada">' + (x.pago ? '' : '<input type="checkbox" data-acao="sel-pg" data-id="' + Hub.esc(x.id) + '"' + (E.selPg[x.id] ? ' checked' : '') + ' aria-label="Selecionar">') + '</td><td>' + Hub.dataCurta(x.data) + '</td><td class="wrap">' + Hub.esc(p ? p.nome : '(removido)') + '</td><td>' + Hub.moeda(x.valor) + (x.total && x.total > x.valor + 0.005 ? ' <small class="sub">de ' + Hub.moeda(x.total) + '</small>' : '') + '</td><td>' + Hub.esc(x.forma) + '</td><td><span class="pill ' + { pago: 'ok', pendente: 'warn', atrasado: 'bad' }[st] + '">' + st + '</span>' + (x.grupo ? ' <span class="pill cf">parcial</span>' : '') + '</td>' +
+        (pf ? '<td>' + (x.recibo ? 'Emitido' : (x.pago ? 'Falta emitir' : '—')) + '</td>' : '') + '<td>' + (x.pago ? '' : '<button class="btn sm" data-acao="pagar-agora" data-id="' + Hub.esc(x.id) + '">Marcar pago</button> <button class="btn sm" data-acao="pagar-parcial" data-id="' + Hub.esc(x.id) + '">Receber parte</button>') + '</td></tr>';
     }).join('');
     el.innerHTML = '<div class="page-h"><div><h1>Financeiro</h1><p>Recebido, a receber e atrasado.</p></div><button class="btn primary" data-acao="novo-pgto">' + Hub.ic('plus') + 'Lançar pagamento</button></div>' +
       '<div class="kpis">' + kpi('Recebido no mês', Hub.moeda(soma(pago)), pago.length + ' pagamento(s)', 'ok') + kpi('A receber', Hub.moeda(soma(abertos)), abertos.length + ' em aberto') + kpi('Em atraso', Hub.moeda(soma(atras)), atras.length + ' pagamento(s)', atras.length ? 'bad' : '') + kpi('Ticket médio', Hub.moeda(pago.length ? soma(pago) / pago.length : 0), 'neste mês') + '</div>' +
@@ -33,7 +33,8 @@
     pg = pg || { pacienteId: p0.id, valor: p0.valor || c.valorPadrao || '', data: Hub.hoje(), forma: p0.forma || 'Pix', pago: true, descricao: '', recibo: false };
     var corpo = '<label>Paciente<select id="g-paciente">' + ps.map(function (p) { return Hub.opt(p.id, Hub.esc(p.nome), pg.pacienteId); }).join('') + '</select></label>' +
       '<div class="grid2"><label>Valor (R$)<input id="g-valor" type="number" min="0.01" step="0.01" required value="' + Hub.esc(pg.valor) + '"></label><label>Data (pagamento ou vencimento)<input type="date" id="g-data" required value="' + Hub.esc(pg.data) + '"></label></div>' +
-      '<div class="grid2"><label>Forma<select id="g-forma">' + ['Pix', 'Dinheiro', 'Cartão', 'Transferência'].map(function (f) { return Hub.opt(f, f, pg.forma); }).join('') + '</select></label><label>Situação<select id="g-pago">' + Hub.opt('1', 'Pago', pg.pago ? '1' : '0') + Hub.opt('0', 'Pendente', pg.pago ? '1' : '0') + '</select></label></div>' +
+      '<div class="grid2"><label>Forma<select id="g-forma">' + ['Pix', 'Dinheiro', 'Cartão', 'Transferência'].map(function (f) { return Hub.opt(f, f, pg.forma); }).join('') + '</select></label><label>Situação<select id="g-pago">' + Hub.opt('1', 'Pago', pg.pago ? '1' : '0') + Hub.opt('0', 'Pendente', pg.pago ? '1' : '0') + (!novo && pg.pago ? '' : Hub.opt('p', 'Pago parcialmente', '0')) + '</select></label></div>' +
+      '<div id="g-parcial" hidden><div class="grid2"><label>Valor recebido agora (R$)<input id="g-recebido" type="number" min="0.01" step="0.01"></label><label>Vencimento do restante<input type="date" id="g-venc" value="' + Hub.soma(Hub.hoje(), 7) + '"></label></div><p class="hint">O que faltar fica como pendente, ligado a esta cobrança.</p></div>' +
       '<label>Referente a (opcional)<input id="g-desc" maxlength="120" placeholder="Ex.: pacote de 4 sessões" value="' + Hub.esc(pg.descricao || '') + '"></label>' +
       (c.tipo === 'pf' ? '<label>Recibo no Receita Saúde<select id="g-recibo">' + Hub.opt('0', 'Ainda não emitido', pg.recibo ? '1' : '0') + Hub.opt('1', 'Já emitido', pg.recibo ? '1' : '0') + '</select></label>' : '');
     var extra = novo ? '' : '<button type="button" class="btn danger" data-acao="apagar-pgto" data-id="' + Hub.esc(pg.id) + '">' + Hub.ic('trash') + 'Excluir</button>' + (pg.pago ? '<button type="button" class="btn" data-acao="comprovante" data-id="' + Hub.esc(pg.id) + '">' + Hub.ic('file') + 'Comprovante</button>' : '');
@@ -41,18 +42,51 @@
       var v = +f.querySelector('#g-valor').value, d = f.querySelector('#g-data').value;
       if (!(v > 0) || !d || isNaN(Hub.dataDe(d))) { Hub.aviso('Confira o valor e a data.'); return false; }
       var r = f.querySelector('#g-recibo');
+      if (f.querySelector('#g-pago').value === 'p') {
+        var rec = Math.round(+f.querySelector('#g-recebido').value * 100) / 100, venc = f.querySelector('#g-venc').value;
+        if (!(rec > 0 && rec < v)) { Hub.aviso('No pagamento parcial, o valor recebido precisa ser menor que o valor total.'); return false; }
+        if (!venc || isNaN(Hub.dataDe(venc))) { Hub.aviso('Confira o vencimento do restante.'); return false; }
+        dividir(Object.assign({}, pg, { pacienteId: f.querySelector('#g-paciente').value, forma: f.querySelector('#g-forma').value, descricao: f.querySelector('#g-desc').value.trim(), recibo: r ? r.value === '1' : !!pg.recibo }), v, rec, d, venc);
+        Hub.mostrar(); Hub.aviso('Recebimento parcial registrado. O restante ficou pendente.'); return;
+      }
       Hub.banco.salvar('pagamentos', Object.assign({}, pg, { pacienteId: f.querySelector('#g-paciente').value, valor: v, data: d, forma: f.querySelector('#g-forma').value, pago: f.querySelector('#g-pago').value === '1', descricao: f.querySelector('#g-desc').value.trim(), recibo: r ? r.value === '1' : !!pg.recibo }));
       Hub.mostrar();
     }, extra);
+    document.getElementById('g-pago').addEventListener('change', function () { document.getElementById('g-parcial').hidden = this.value !== 'p'; });
   };
+  /* Pagamento parcial: a parte recebida vira um pagamento pago e o que falta vira um pagamento pendente. */
+  function dividir(base, total, rec, dataRec, venc) {
+    var grupo = base.grupo || Hub.id(), totalOrig = base.total || total, resto = Math.round((total - rec) * 100) / 100;
+    Hub.banco.salvar('pagamentos', Object.assign({}, base, { valor: rec, data: dataRec, pago: true, grupo: grupo, total: totalOrig }));
+    Hub.banco.salvar('pagamentos', { pacienteId: base.pacienteId, valor: resto, data: venc, forma: base.forma, pago: false, descricao: base.descricao || '', recibo: false, grupo: grupo, total: totalOrig });
+  }
   var achar = function (id) { return Hub.banco.ler('pagamentos').find(function (x) { return x.id === id; }); };
   Hub.acoes['novo-pgto'] = function () { Hub.abrirPagamento(); };
   Hub.acoes['editar-pgto'] = function (a) { Hub.abrirPagamento(null, achar(a.dataset.id)); };
+  Hub.acoes['pagar-parcial'] = function (a) {
+    var x = achar(a.dataset.id); if (!x) return;
+    var corpo = '<p class="sub" style="margin-bottom:10px">Valor da cobrança: <b>' + Hub.moeda(x.valor) + '</b></p><label>Valor recebido agora (R$)<input id="pr-valor" type="number" min="0.01" step="0.01" required value="' + (Math.round(x.valor / 2 * 100) / 100) + '"></label>' +
+      '<div class="grid2"><label>Forma<select id="pr-forma">' + ['Pix', 'Dinheiro', 'Cartão', 'Transferência'].map(function (f) { return Hub.opt(f, f, x.forma); }).join('') + '</select></label><label>Data do recebimento<input type="date" id="pr-data" required value="' + Hub.hoje() + '"></label></div>' +
+      '<label>Vencimento do restante<input type="date" id="pr-venc" required value="' + (x.data > Hub.hoje() ? x.data : Hub.soma(Hub.hoje(), 7)) + '"></label><p class="hint" id="pr-resto"></p>';
+    Hub.modal('Receber parte do valor', corpo, function (f) {
+      var rec = Math.round(+f.querySelector('#pr-valor').value * 100) / 100, dr = f.querySelector('#pr-data').value, venc = f.querySelector('#pr-venc').value, forma = f.querySelector('#pr-forma').value;
+      if (!(rec > 0) || !dr || isNaN(Hub.dataDe(dr))) { Hub.aviso('Confira o valor e a data.'); return false; }
+      if (rec >= x.valor) { x.pago = true; x.data = dr; x.forma = forma; Hub.banco.salvar('pagamentos', x); Hub.aviso('O valor cobre tudo: pagamento registrado por inteiro.'); }
+      else { if (!venc || isNaN(Hub.dataDe(venc))) { Hub.aviso('Confira o vencimento do restante.'); return false; } dividir(Object.assign({}, x, { forma: forma }), x.valor, rec, dr, venc); Hub.aviso('Recebimento parcial registrado. Faltam ' + Hub.moeda(x.valor - rec) + '.'); }
+      Hub.mostrar();
+    });
+    var atual = function () { var v = Math.round(+document.getElementById('pr-valor').value * 100) / 100, e = document.getElementById('pr-resto'); e.textContent = v > 0 && v < x.valor ? 'Vai ficar pendente: ' + Hub.moeda(x.valor - v) + '.' : v >= x.valor ? 'Esse valor cobre a cobrança inteira.' : ''; };
+    document.getElementById('pr-valor').addEventListener('input', atual); atual();
+  };
   Hub.acoes['pagar-agora'] = function (a) { var x = achar(a.dataset.id); if (x) { x.pago = true; x.data = Hub.hoje(); Hub.banco.salvar('pagamentos', x); Hub.aviso('Pagamento registrado.'); Hub.mostrar(); Hub.processando('Atualizando…', 350); } };
   Hub.acoes['apagar-pgto'] = function (a) { Hub.confirmar('Excluir pagamento?', 'O lançamento será removido do financeiro.', 'Excluir', function () { Hub.banco.apagar('pagamentos', a.dataset.id); Hub.fechar(); Hub.mostrar(); }, { perigo: true }); };
   Hub.acoes.comprovante = function (a) {
     var x = achar(a.dataset.id), c = Hub.banco.conta(), p = Hub.banco.ler('pacientes').find(function (q) { return q.id === x.pacienteId; }) || {};
     var txt = 'Recebi de ' + (p.resp || p.nome || '') + ' a quantia de ' + Hub.moeda(x.valor) + ', paga via ' + x.forma + ' em ' + x.data.split('-').reverse().join('/') + ', referente a ' + (x.descricao || 'atendimento psicológico') + '.';
+    if (x.total && x.total > x.valor + 0.005) {
+      var falta = Hub.banco.ler('pagamentos').filter(function (y) { return y.grupo && y.grupo === x.grupo && !y.pago; }).reduce(function (s, y) { return s + (+y.valor || 0); }, 0);
+      txt += ' Pagamento parcial de uma cobrança de ' + Hub.moeda(x.total) + (falta ? '; saldo restante de ' + Hub.moeda(falta) + '.' : '.');
+    }
     Hub.pdf('comprovante-' + x.data + '.pdf', 'Comprovante de pagamento', c.consultorio || '', [{ p: txt }, { h: 'Profissional' }, { p: c.nome + (c.crp ? ' · CRP ' + c.crp : '') + (c.doc ? ' · ' + (c.tipo === 'cnpj' ? 'CNPJ ' : 'CPF ') + c.doc : '') }].concat(c.tipo === 'pf' ? [{ p: 'Este comprovante não substitui o recibo emitido no Receita Saúde.' }] : []));
   };
   Hub.acoes['sel-pg'] = function (a) { Hub.estado.selPg[a.dataset.id] = !Hub.estado.selPg[a.dataset.id]; Hub.mostrar(); };

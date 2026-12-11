@@ -85,7 +85,7 @@
     var ss = Hub.banco.ler('sessoes').filter(function (s) { return s.pacienteId === p.id; }).sort(function (x, y) { return (x.data + x.hora).localeCompare(y.data + y.hora); }), pg = Hub.banco.ler('pagamentos').filter(function (x) { return x.pacienteId === p.id; }).sort(function (x, y) { return x.data.localeCompare(y.data); });
     Hub.pdf('dados-do-paciente.pdf', 'Dados do paciente', p.nome + ' · gerado em ' + new Date().toLocaleDateString('pt-BR'), [{ h: 'Cadastro' }, { tabela: { cols: [['Campo', 2], ['Informação', 5]], linhas: [['Nome', p.nome], ['Contato', p.contato || '—'], ['Nascimento', br(p.nasc)], ['Responsável legal', p.resp || '—'], ['Valor da sessão', p.valor ? Hub.moeda(p.valor) : '—'], ['Forma de pagamento', p.forma], ['Situação', p.status], ['Observações', p.obs || '—']] } },
       { h: 'Sessões' }, { tabela: { cols: [['Data', 2], ['Hora', 1], ['Situação', 2], ['Modalidade', 2]], linhas: ss.map(function (s) { return [br(s.data), s.hora, s.status, s.modalidade]; }) } },
-      { h: 'Pagamentos' }, { tabela: { cols: [['Data', 2], ['Valor', 2, true], ['Forma', 2], ['Situação', 2]], linhas: pg.map(function (x) { return [br(x.data), Hub.moeda(x.valor), x.forma, Hub.statusPgto(x)]; }) } },
+      { h: 'Pagamentos' }, { tabela: { cols: [['Data', 2], ['Valor', 2, true], ['Forma', 2], ['Situação', 2]], linhas: pg.map(function (x) { return [br(x.data), Hub.moeda(x.valor), x.forma, Hub.statusPgto(x) + (x.grupo ? ' (parcial)' : '')]; }) } },
       { p: 'Este documento não inclui o conteúdo do prontuário.' }]);
   };
   Hub.acoes['modelo-termo'] = function (a) {

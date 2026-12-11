@@ -64,26 +64,51 @@
     Hub.bancoNuvem.carregar().then(function (ok) {
       if (!ok) { sessionStorage.setItem('hub_msg', 'Sua conta ainda não está ligada a um consultório. Peça um novo convite.'); return sb.auth.signOut().then(function () { location.reload(); }); }
       Hub.banco = Hub.bancoNuvem; Hub.arquivos = Hub.arquivosNuvem; Hub.bancoNuvem.assinar();
-      document.getElementById('entrada').hidden = true; Hub.entrar(); ocioso(); Hub.carregando(false); Hub.aviso('Bem-vinda!');
+      document.getElementById('entrada').hidden = true; Hub.entrar(); ocioso(); Hub.carregando(false); Hub.aviso('Bem-vinda!'); Hub.bancoNuvem.sincronizar();
     }, function () { Hub.carregando(false); Hub.telaAcesso('entrar'); erro('Não foi possível carregar seus dados. Tente de novo.'); });
   }
   function ocioso() {
+    if (Hub.desktop) return; /* no programa do Windows quem protege é a conta do Windows */
     var ult = Date.now(); ['click', 'keydown', 'touchstart', 'scroll'].forEach(function (e) { document.addEventListener(e, function () { ult = Date.now(); }, { passive: true }); });
-    setInterval(function () { var min = +localStorage.getItem('hub_ocioso') || 30; if (Date.now() - ult > min * 60000) { sessionStorage.setItem('hub_msg', 'Você saiu automaticamente por inatividade.'); sb.auth.signOut().then(function () { location.reload(); }); } }, 20000);
+    setInterval(function () { var min = +localStorage.getItem('hub_ocioso') || 30; if (navigator.onLine && Date.now() - ult > min * 60000) { sessionStorage.setItem('hub_msg', 'Você saiu automaticamente por inatividade.'); sb.auth.signOut().then(function () { location.reload(); }); } }, 20000);
+  }
+  function abrirComSnapshot(snap) {
+    Hub.bancoNuvem.abrirLocal(snap); Hub.banco = Hub.bancoNuvem; Hub.arquivos = Hub.arquivosNuvem; Hub.bancoNuvem.assinar();
+    document.getElementById('entrada').hidden = true; Hub.entrar(); ocioso(); Hub.carregando(false); Hub.bancoNuvem.sincronizar();
   }
   Hub.iniciarNuvem = function () {
     sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') Hub.telaAcesso('nova-senha'); if (ev === 'SIGNED_OUT' && Hub.banco === Hub.bancoNuvem) location.reload(); });
-    var rec = /type=recovery/.test(location.hash);
-    sb.auth.getSession().then(function (r) {
-      Hub.carregando(false);
-      if (rec && r.data.session) Hub.telaAcesso('nova-senha'); else if (r.data.session) { Hub.carregando(true, 'Carregando seus dados…'); depoisDoLogin(); } else Hub.telaAcesso('entrar');
-    }, function () { Hub.carregando(false); Hub.telaAcesso('entrar'); });
+    var rec = /type=recovery/.test(location.hash), guard = Hub.sessaoGuardada();
+    /* Com sessão guardada e dados no aparelho, o app abre na hora, mesmo sem internet, e sincroniza depois. */
+    Promise.resolve(guard && !rec ? Hub.bancoNuvem.lerSnapshot(guard.id) : null).then(function (snap) {
+      if (snap && snap.P && snap.W) { Hub.carregando(true, 'Abrindo…'); abrirComSnapshot(snap); return; }
+      if (!navigator.onLine) { Hub.carregando(false); Hub.telaAcesso('entrar'); erro('Sem internet. Conecte-se para entrar pela primeira vez neste aparelho.'); return; }
+      sb.auth.getSession().then(function (r) {
+        Hub.carregando(false);
+        if (rec && r.data.session) Hub.telaAcesso('nova-senha'); else if (r.data.session) { Hub.carregando(true, 'Carregando seus dados…'); depoisDoLogin(); } else Hub.telaAcesso('entrar');
+      }, function () { Hub.carregando(false); Hub.telaAcesso('entrar'); });
+    });
   };
   /* ---- ações ---- */
   Hub.acoes['ir-acesso'] = function (a) { Hub.telaAcesso(a.dataset.m); };
   Hub.acoes['ver-senha'] = function (a) { var i = a.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; };
   Hub.acoes.termos = function () { Hub.confirmar('Termos e privacidade', 'O HUB guarda os dados do seu consultório em um banco protegido, separado dos de outras psicólogas, com acesso só por login. Você é a responsável pelos dados dos seus pacientes (LGPD) e pelo sigilo profissional. O conteúdo do prontuário só é visível para a psicóloga. Você pode exportar ou excluir tudo a qualquer momento em Ajustes. Este texto é um modelo e deve ser validado pelo responsável do sistema.', 'Entendi', function () {}, { carregar: false }); };
-  Hub.acoes.sair = function () { (Hub.pushRemover ? Hub.pushRemover() : Promise.resolve()).then(function () { return sb.auth.signOut(); }).then(function () { location.reload(); }); };
+  /* Sair: os dados ficam guardados no aparelho (para usar sem internet) ou são apagados daqui. */
+  Hub.acoes.sair = function () {
+    var est = Hub.banco === Hub.bancoNuvem ? Hub.bancoNuvem.estadoSinc() : { pendentes: 0 };
+    document.getElementById('confirmacoes').innerHTML = '<div class="ov alto"><div class="dialogo" role="alertdialog"><h3>Sair do HUB?</h3><p>' + (est.pendentes ? 'Atenção: ' + est.pendentes + ' alteração(ões) ainda não foram enviadas. ' : '') + 'Os dados continuam guardados neste aparelho para você usar sem internet. Para entrar de novo é preciso estar online.</p><div class="rodape-d" style="flex-wrap:wrap"><button class="btn" data-acao="fechar-confirmar">Cancelar</button><button class="btn danger" data-acao="sair-apagar">Sair e apagar os dados daqui</button><button class="btn primary" data-acao="sair-manter">Sair</button></div></div></div>';
+  };
+  function sairDeVez(apagar) {
+    Hub.carregando(true, 'Saindo…');
+    (apagar && Hub.banco === Hub.bancoNuvem ? Hub.bancoNuvem.esquecerDados() : Promise.resolve()).catch(function () { })
+      .then(function () { return Hub.pushRemover ? Hub.pushRemover() : null; }).then(function () { return sb.auth.signOut(); }).then(function () { location.reload(); });
+  }
+  Hub.acoes['sair-manter'] = function () { Hub.fecharConfirmar(); sairDeVez(false); };
+  Hub.acoes['sair-apagar'] = function () {
+    Hub.fecharConfirmar(); var n = Hub.bancoNuvem.estadoSinc().pendentes;
+    Hub.confirmar('Apagar os dados deste aparelho?', (n ? 'Há ' + n + ' alteração(ões) que ainda não foram enviadas e serão perdidas. ' : '') + 'Para ver os dados de novo será preciso entrar online e baixar tudo outra vez.', 'Sair e apagar', function () { sairDeVez(true); }, { perigo: true, carregar: false });
+  };
+  Hub.acoes.reentrar = function () { sb.auth.signOut().then(function () { location.reload(); }); };
   Hub.acoes.ocioso = function (a) { localStorage.setItem('hub_ocioso', a.value); Hub.aviso('Combinado.'); };
   function dlgSenha(titulo, texto, campos, ok) {
     document.getElementById('confirmacoes').innerHTML = '<div class="ov alto"><form class="dialogo" id="f-senha"><h3>' + Hub.esc(titulo) + '</h3><p>' + Hub.esc(texto) + '</p>' + campos.map(function (c, i) { return '<input id="sn' + i + '" type="password" required minlength="' + (c[1] ? 8 : 1) + '" autocomplete="' + (c[1] ? 'new-password' : 'current-password') + '" maxlength="72" placeholder="' + Hub.esc(c[0]) + '"' + (i ? ' style="margin-top:10px"' : '') + '>'; }).join('') + '<div class="rodape-d"><button type="button" class="btn" data-acao="fechar-confirmar">Cancelar</button><button class="btn primary">Continuar</button></div></form></div>';

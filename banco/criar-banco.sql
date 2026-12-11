@@ -408,3 +408,27 @@ begin
 end $$;
 revoke execute on function public.salvar_push(text, text, text, int, int, int) from public, anon;
 grant execute on function public.salvar_push(text, text, text, int, int, int) to authenticated;
+
+-- 13) Sincronização com o programa do computador e o uso sem internet ---------------
+-- Toda tabela de dados passa a ter "atualizado_em" (muda sozinho a cada alteração).
+-- O app usa isso para perceber quando duas pessoas mexeram no mesmo registro.
+do $$ declare t text; begin
+  foreach t in array array['sessoes','pagamentos','documentos_paciente','anexos'] loop
+    execute format('alter table public.%I add column if not exists atualizado_em timestamptz not null default now()', t);
+    execute format('drop trigger if exists atualizado_%1$s on public.%1$I', t);
+    execute format('create trigger atualizado_%1$s before update on public.%1$I for each row execute function public.tg_atualizado()', t);
+  end loop;
+end $$;
+
+-- 14) Pagamento parcial -------------------------------------------------------------
+-- Cada valor recebido é um pagamento de verdade (com data e forma). Quando o paciente paga só uma parte,
+-- o que falta vira outro pagamento pendente. "grupo" liga as partes e "total" guarda o valor da cobrança inteira.
+alter table public.pagamentos add column if not exists grupo uuid;
+alter table public.pagamentos add column if not exists total numeric(10,2);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pagamentos_total_positivo') then
+    alter table public.pagamentos add constraint pagamentos_total_positivo check (total is null or total > 0);
+  end if;
+end $$;
+create index if not exists pagamentos_grupo_idx on public.pagamentos (grupo) where grupo is not null;
+

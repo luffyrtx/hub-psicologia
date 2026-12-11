@@ -15,7 +15,8 @@
   <header class="top"><div class="top-in">
     <div class="brand"><span class="logo" id="logo-marca"><i class="borb branca"></i></span><span class="nm" id="marca"></span></div>
     <nav class="tabs" id="abas"></nav><span class="sp"></span>
-    <button class="btn sm claro-topo" id="instalar" data-acao="instalar" hidden>Instalar app</button><span class="sino-box"><button class="icon-btn" id="sino" data-acao="sino" aria-label="Avisos"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><i class="bolinha" id="sino-n" hidden></i></button><div class="pop" id="sino-pop" hidden></div></span><button class="icon-btn" id="tema-btn" data-acao="alternar-tema" aria-label="Alternar tema claro e escuro"></button>
+    <button class="btn sm claro-topo" id="instalar" data-acao="instalar" hidden>Instalar app</button><button class="sinc" id="sinc" data-acao="sinc-info" hidden><i class="ponto"></i><span id="sinc-t"></span></button>
+    <span class="sino-box"><button class="icon-btn" id="sino" data-acao="sino" aria-label="Avisos"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><i class="bolinha" id="sino-n" hidden></i></button><div class="pop" id="sino-pop" hidden></div></span><button class="icon-btn" id="tema-btn" data-acao="alternar-tema" aria-label="Alternar tema claro e escuro"></button>
     <button class="icon-btn" id="sair" data-acao="sair" hidden aria-label="Sair"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     <button class="avatar" id="avatar" data-acao="ir" data-ir="ajustes" aria-label="Ajustes"></button>
   </div></header>
@@ -28,6 +29,7 @@
 <script src="scripts/utilidades.js"></script>
 <script src="scripts/armazenamento.js"></script>
 <script src="scripts/arquivos-anexos.js"></script>
+<script src="scripts/disco-local.js"></script>
 <script src="scripts/supabase-cliente.js"></script>
 <script src="scripts/nuvem.js"></script>
 <script src="scripts/documento-pdf.js"></script>
@@ -35,6 +37,7 @@
 <script src="scripts/imagens.js"></script>
 <script src="scripts/carregando.js"></script>
 <script src="scripts/primeiro-acesso.js"></script>
+<script src="scripts/sincronizacao.js"></script>
 <script src="scripts/acesso.js"></script>
 <script src="scripts/pacientes.js"></script>
 <script src="scripts/agenda.js"></script>

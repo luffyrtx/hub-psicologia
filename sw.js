@@ -1,9 +1,15 @@
-/* Deixa o app instalável e abre mesmo sem internet (usa o que já foi carregado). */
-var C = 'hub-v2';
-self.addEventListener('install', function () { self.skipWaiting(); });
+/* Deixa o app instalável e abre mesmo sem internet. Guarda os arquivos do próprio app na instalação.
+   Nunca guarda respostas da API (dados de pacientes): só arquivos do mesmo site. */
+var C = 'hub-v3', ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "estilos/aparencia.css", "scripts/acesso.js", "scripts/agenda.js", "scripts/ajuda.js", "scripts/ajustes.js", "scripts/armazenamento.js", "scripts/arquivos-anexos.js", "scripts/avisos-push.js", "scripts/carregando.js", "scripts/configuracao.js", "scripts/desenhos.js", "scripts/disco-local.js", "scripts/documento-pdf.js", "scripts/exemplos.js", "scripts/financeiro.js", "scripts/imagens.js", "scripts/inicio.js", "scripts/nuvem.js", "scripts/pacientes.js", "scripts/planilha-excel.js", "scripts/primeiro-acesso.js", "scripts/prontuario.js", "scripts/relatorios.js", "scripts/sincronizacao.js", "scripts/sino.js", "scripts/supabase-cliente.js", "scripts/tela-hoje.js", "scripts/utilidades.js", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-adaptavel.png", "icones/logo-borboleta.png"];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(C).then(function (c) { return Promise.all(ARQUIVOS.map(function (u) { return c.add(u).catch(function () { }); })); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+});
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; /* nunca guarda dados de pacientes (API) no cache */
-  e.respondWith(fetch(e.request).then(function (r) { var c = r.clone(); caches.open(C).then(function (x) { x.put(e.request, c); }); return r; }).catch(function () { return caches.match(e.request); }));
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(function (r) { if (r.ok) { var c = r.clone(); caches.open(C).then(function (x) { x.put(e.request, c); }); } return r; }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); }));
 });
 
 /* Lembretes no celular: o texto vem do servidor e nunca tem nome de paciente. */
