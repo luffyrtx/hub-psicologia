@@ -62,7 +62,7 @@
   window.addEventListener('load', function () {
     setTimeout(function () {
       if (Hub.nuvemAtiva) { Hub.iniciarNuvem(); return; }
-      if (window.HUB_SUPABASE) { Hub.carregando(false); var en = document.getElementById('entrada'); en.hidden = false; en.textContent = 'Não foi possível carregar o Supabase. Confira a configuração.'; return; }
+      if (window.HUB_SUPABASE) { Hub.carregando(false); var en = document.getElementById('entrada'); en.hidden = false; en.textContent = 'Não foi possível conectar. Fale com o suporte pelo WhatsApp (71) 98475-6524.'; return; }
       (Hub.desktop ? Hub.ligarEspelho() : Promise.resolve()).then(function () { Hub.carregando(false); if (Hub.banco.conta()) Hub.entrar(); else Hub.telaPrimeiroAcesso(); });
     }, 800);
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});

@@ -260,3 +260,18 @@ th.ck,td.ck{width:36px;padding-right:0}td.ck input,th.ck input{width:18px;height
   .sheet-b .hint{padding:6px 10px;font-size:.8em;margin-bottom:6px}
   .sheet-f{padding:8px 18px calc(8px + env(safe-area-inset-bottom))}.sheet-f .btn{min-height:36px;padding:6px 14px}
 }
+
+/* ---- toque fluido, avisos no celular, ajuda arrastável, botões (i) ---- */
+*{-webkit-tap-highlight-color:transparent}
+button,summary,#ajuda-btn{-webkit-user-select:none;user-select:none}
+@media(hover:none){button:focus,button:focus-visible,summary:focus,summary:focus-visible{outline:none}input:focus,input:focus-visible,select:focus,select:focus-visible,textarea:focus,textarea:focus-visible{outline:none;border-color:var(--accent)}}
+@keyframes entra{from{opacity:.7;transform:translateY(4px)}}
+@media(max-width:760px){#sino-pop{position:fixed;left:10px;right:10px;width:auto;top:calc(76px + env(safe-area-inset-top));max-height:60dvh;overflow:auto}}
+#ajuda-btn{touch-action:none;cursor:grab;animation:pulsar-ajuda 1.6s ease-out infinite}
+#ajuda-btn.arrastando{cursor:grabbing;animation:none}
+@keyframes pulsar-ajuda{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 75%,transparent)}70%{box-shadow:0 0 0 14px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){#ajuda-btn{animation:none}}
+label.com-info{position:relative}
+.info-b{position:absolute;top:-3px;right:0;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid var(--accent);background:transparent;color:var(--accent-ink);font:700 12px/1 serif;cursor:pointer}
+.info-t{display:block;margin:4px 0 0;color:var(--muted);font-weight:400}
+.info-t[hidden]{display:none}

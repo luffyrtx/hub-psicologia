@@ -5,7 +5,7 @@
 (function () {
   var cfg = window.HUB_SUPABASE; Hub.nuvemAtiva = !!(cfg && cfg.url && cfg.chave);
   if (!Hub.nuvemAtiva) return;
-  if (!window.supabase || !window.supabase.createClient) { Hub.nuvemAtiva = false; Hub.nuvemErro = 'A biblioteca do Supabase não carregou.'; return; }
+  if (!window.supabase || !window.supabase.createClient) { Hub.nuvemAtiva = false; Hub.nuvemErro = 'Não foi possível conectar. Fale com o suporte pelo WhatsApp (71) 98475-6524.'; return; }
   var sb = Hub.sb = window.supabase.createClient(cfg.url, cfg.chave, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   var T = { pacientes: 'pacientes', sessoes: 'sessoes', pagamentos: 'pagamentos', documentos: 'documentos_paciente', planos: 'planos', historico: 'historico_acessos', anexos: 'anexos' };
   var USER = null, D = {}, W = null, P = null, PIN = null, fila = [], conflitos = [], rejeitadas = [], ultima = null;
