@@ -1,19 +1,42 @@
 /* Liga tudo: monta o menu, abre o app, troca de tela e entende os toques. */
 (function () {
   var ABAS = [['hoje', 'Hoje', 'home', 'telaHoje'], ['agenda', 'Agenda', 'calendar', 'telaAgenda'], ['pacientes', 'Pacientes', 'users', 'telaPacientes'], ['financeiro', 'Financeiro', 'wallet', 'telaFinanceiro'], ['prontuario', 'Prontuário', 'file', 'telaProntuario'], ['relatorios', 'Relatórios', 'chart', 'telaRelatorios'], ['ajustes', 'Ajustes', 'gear', 'telaAjustes']];
+  var FIXAS = 4;
   Hub.estado = { dia: new Date(), vista: 'dia', aba: 'hoje', filtroP: 'todos', buscaP: '', filtroF: 'todos', selPg: {}, prPac: '', rel: { periodo: '30', paciente: '', aba: 'painel' } };
   function abas() { var c = Hub.banco.conta(); return ABAS.filter(function (a) { return a[0] !== 'ajustes' && !(a[0] === 'prontuario' && c && c.papel === 'secretaria'); }); }
   Hub.mostrar = function () {
     var aba = ABAS.find(function (a) { return a[0] === Hub.estado.aba; });
+    var guardada = !abas().slice(0, FIXAS).some(function (a) { return a[0] === aba[0]; });
+    document.querySelectorAll('.btn-mais').forEach(function (b) { if (guardada) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     document.querySelectorAll('[data-ir]').forEach(function (b) { if (b.dataset.ir === aba[0]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     var c = document.getElementById('conteudo'); Hub[aba[3]](c); c.classList.remove('entra'); void c.offsetWidth; c.classList.add('entra'); if (Hub.atualizarSino) Hub.atualizarSino();
   };
   Hub.acoes.ir = function (a) { Hub.estado.aba = a.dataset.ir; Hub.mostrar(); window.scrollTo(0, 0); };
   Hub.entrar = function () {
-    document.getElementById('abas').innerHTML = abas().map(function (a) { return '<button class="tab" data-acao="ir" data-ir="' + a[0] + '">' + Hub.ic(a[2]) + a[1] + '</button>'; }).join('');
-    document.getElementById('abas-baixo').innerHTML = abas().map(function (a) { return '<button data-acao="ir" data-ir="' + a[0] + '">' + Hub.ic(a[2]) + '<span>' + a[1] + '</span></button>'; }).join('');
+    /* As primeiras abas ficam na barra; o resto vai para o botão "Mais". */
+    var botao = function (a, classe) { return '<button class="' + classe + '" data-acao="ir" data-ir="' + a[0] + '">' + Hub.ic(a[2]) + '<span>' + a[1] + '</span></button>'; };
+    var fixas = abas().slice(0, FIXAS), resto = abas().slice(FIXAS).concat(ABAS.filter(function (a) { return a[0] === 'ajustes'; }));
+    var mais = function (classe) { return '<button class="' + classe + ' btn-mais" data-acao="mais" aria-haspopup="menu" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Mais</span></button>'; };
+    document.getElementById('abas').innerHTML = fixas.map(function (a) { return botao(a, 'tab'); }).join('') + mais('tab');
+    document.getElementById('abas-baixo').innerHTML = fixas.map(function (a) { return botao(a, ''); }).join('') + mais('');
+    document.getElementById('mais-abas').innerHTML = resto.map(function (a) { return botao(a, ''); }).join('');
     document.getElementById('sair').hidden = !Hub.nuvemAtiva; if (Hub.nuvemAtiva && Hub.banco === Hub.bancoNuvem && !Hub.sincLigada) { Hub.sincLigada = true; Hub.bancoNuvem.aoMudarSinc(function () { Hub.atualizarSinc(); if (Hub.estado.aba === 'ajustes' && !document.getElementById('modais').innerHTML && Hub.sincPreencher) Hub.sincPreencher(); }); } if (Hub.atualizarSinc) Hub.atualizarSinc(); Hub.aplicarTema(Hub.banco.conta()); document.getElementById('aplicativo').hidden = false; Hub.mostrar(); if (Hub.ajudaIniciar) Hub.ajudaIniciar();
   };
+  function fecharMais() {
+    var m = document.getElementById('mais-pop'); if (m) m.hidden = true;
+    document.querySelectorAll('.btn-mais').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  Hub.acoes.mais = function (b) {
+    var m = document.getElementById('mais-pop'), abrir = m.hidden; fecharMais(); if (!abrir) return;
+    m.hidden = false; b.setAttribute('aria-expanded', 'true');
+    var r = b.getBoundingClientRect(), embaixo = !!b.closest('.bottom');
+    m.style.top = embaixo ? 'auto' : r.bottom + 8 + 'px';
+    m.style.bottom = embaixo ? window.innerHeight - r.top + 10 + 'px' : 'auto';
+    m.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - m.offsetWidth - 8)) + 'px';
+  };
+  document.addEventListener('click', function (e) { if (!e.target.closest('.btn-mais')) fecharMais(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMais(); });
+  window.addEventListener('resize', fecharMais);
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); Hub.pedidoInstalar = e; document.getElementById('instalar').hidden = false; });
   Hub.acoes.instalar = function () { var e = Hub.pedidoInstalar; if (!e) return; e.prompt(); Hub.pedidoInstalar = null; document.getElementById('instalar').hidden = true; };
   document.addEventListener('click', function (e) {

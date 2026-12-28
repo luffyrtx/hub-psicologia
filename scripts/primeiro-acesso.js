@@ -5,7 +5,8 @@ Hub.aplicarTema = function (c) {
   var r = document.documentElement, foto = Hub.imgSegura(c.foto), logo = Hub.imgSegura(c.logo), av = document.getElementById('avatar'), box = document.getElementById('logo-marca'), ld = document.getElementById('ld-logo');
   r.style.setProperty('--accent', c.cor || '#D6336C');
   if (c.tema === 'claro') r.dataset.theme = 'light'; else if (c.tema === 'escuro') r.dataset.theme = 'dark'; else delete r.dataset.theme;
-  document.getElementById('marca').textContent = c.consultorio || Hub.nome;
+  var nome = c.consultorio || Hub.nome, marca = document.getElementById('marca');  /* no topo cabem até 18 letras */
+  marca.textContent = nome.length > 18 ? nome.slice(0, 17).trim() + '…' : nome; marca.title = nome;
   av.innerHTML = ''; if (foto) { var im = new Image(); im.src = foto; im.alt = ''; av.appendChild(im); } else av.textContent = Hub.iniciais(c.nome);
   box.innerHTML = ''; box.classList.toggle('tem-logo', !!logo);
   if (logo) { var i2 = new Image(); i2.src = logo; i2.alt = ''; i2.className = 'logo-img'; box.appendChild(i2); } else box.innerHTML = '<i class="borb branca"></i>';

@@ -36,7 +36,11 @@
       ['[data-ir=relatorios]', 'Relatórios', 'Painel com gráficos e exportação em PDF e Excel.'],
       ['#sino', 'Avisos', 'O sino mostra o que merece atenção: pagamentos atrasados, pacote acabando, sessões para confirmar.'],
       ['#avatar', 'Ajustes', 'Cor, foto, logo, equipe, lembretes no celular e cópia de segurança. A bolinha "?" no canto sempre abre a ajuda.']]
-      .map(function (p) { return { el: visivel(p[0]), t: p[1], d: p[2] }; }).filter(function (p) { return p.el; });
+      .map(function (p) {
+        /* o que não está na barra fica dentro do botão "Mais" */
+        var el = visivel(p[0]), guardado = !el && /data-ir=(prontuario|relatorios)/.test(p[0]) && document.querySelector(p[0]);
+        return { el: guardado ? visivel('.btn-mais') : el, t: p[1], d: (guardado ? 'No botão "Mais". ' : '') + p[2] };
+      }).filter(function (p) { return p.el; });
     if (!passos.length) return;
     var i = 0, raiz = document.createElement('div'); raiz.id = 'tour'; document.body.appendChild(raiz);
     function fim() { raiz.remove(); document.removeEventListener('keydown', tecla); Hub.acoes['tour-prox'] = Hub.acoes['tour-ant'] = Hub.acoes['tour-fim'] = null; }

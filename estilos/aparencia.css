@@ -191,3 +191,26 @@ th.ck,td.ck{width:36px;padding-right:0}td.ck input,th.ck input{width:18px;height
 .sinc[data-estado=offline] .ponto{background:#FFD166;box-shadow:0 0 0 3px rgba(255,209,102,.25)}.sinc[data-estado=erro] .ponto,.sinc[data-estado=login] .ponto{background:#FF8A80;box-shadow:0 0 0 3px rgba(255,138,128,.25)}
 .sinc[data-estado=sincronizando] .ponto,.sinc[data-estado=parado] .ponto{background:#fff;animation:pulsa 1s ease-in-out infinite}
 @media(max-width:760px){.sinc{padding:7px 9px}.sinc span{display:none}}
+
+/* Topo em uma linha só: nome à esquerda, menu ao lado, avisos e perfil no canto. O resto fica em "Mais". */
+.top-in>*{flex:none}.top-in>.brand{flex:0 1 auto;min-width:0}.top-in>.sp{flex:1 1 0}.sinc{white-space:nowrap}
+.nm{max-width:none;min-width:0}.tabs{overflow:visible;white-space:nowrap}
+.menu-mais{position:fixed;right:auto;width:220px;padding:6px}
+.menu-mais button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--fg);padding:11px 12px;border-radius:10px;font-weight:600;text-align:left}
+.menu-mais button:hover{background:rgba(127,127,127,.14)}.menu-mais button[aria-current=page]{background:var(--accent-soft);color:var(--accent-ink)}
+.menu-mais #tema-btn{display:inline-flex}
+@media(min-width:761px) and (max-width:1080px){.tabs{margin-left:4px}.tabs .tab{padding:9px 9px}.tabs .tab svg{display:none}.tabs .btn-mais svg{display:none}.sinc{padding:7px 9px}.sinc span{display:none}}
+@media(max-width:760px){.top-in>.brand{flex:1 1 0}.top-in>.sp{display:none}.bottom{grid-template-columns:repeat(5,1fr)}.bottom button{font-size:.68em}}
+
+/* Janelas: cabeçalho e botões sempre visíveis, sem barrinha nas abas, e campos compactos para caber sem rolar. */
+.sheet{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+.sheet-h,.sheet-f,.abas-m{flex:none}.abas-m{overflow-y:hidden}
+.sheet-b{flex:0 1 auto;min-height:0}
+.sheet .grid2{grid-template-columns:1fr 1fr;align-items:end}
+@media(max-height:820px){
+  .sheet-h{padding:6px 12px 0 18px}.abas-m{padding:0 16px}.abas-m button{padding:6px 12px}
+  .sheet-b{padding:10px 18px 4px}.sheet-b label{margin-bottom:8px;font-size:.84em}
+  .sheet-b input,.sheet-b select{min-height:38px;padding:5px 10px;margin-top:2px}.sheet-b textarea{margin-top:2px}
+  .sheet-b .hint{padding:6px 10px;font-size:.8em;margin-bottom:6px}
+  .sheet-f{padding:8px 18px calc(8px + env(safe-area-inset-bottom))}.sheet-f .btn{min-height:36px;padding:6px 14px}
+}
