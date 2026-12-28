@@ -20,7 +20,7 @@
       (p.status === 'ativo' && !comTermo[p.id] ? '<span class="pill cf">Sem termo anexado</span>' : '');
     return '<div class="card pac' + (p.status === 'alta' ? ' apagado' : '') + '" data-acao="editar-paciente" data-id="' + Hub.esc(p.id) + '"><div class="pac-topo"><div class="av">' + Hub.esc(Hub.iniciais(p.nome)) + '</div><div class="pb"><h3>' + Hub.esc(p.nome) + '</h3>' +
       '<div class="meta">Próxima <b>' + (r.prox ? Hub.dataCurta(r.prox.data) + ' às ' + Hub.esc(r.prox.hora) : '—') + '</b> · Última <b>' + (r.ult ? Hub.dataCurta(r.ult.data) : '—') + '</b></div></div><span class="pill">' + Hub.esc(p.status) + '</span></div>' +
-      '<div class="chips">' + pills + '</div><div class="t-act"><button class="btn sm" data-acao="agendar-paciente" data-id="' + Hub.esc(p.id) + '">' + Hub.ic('calendar') + 'Agendar</button><button class="btn sm" data-acao="pagar-paciente" data-id="' + Hub.esc(p.id) + '">' + Hub.ic('wallet') + 'Pagamento</button></div></div>';
+      '<div class="chips">' + pills + '</div><div class="t-act"><button class="btn sm" data-acao="agendar-paciente" data-id="' + Hub.esc(p.id) + '">' + Hub.ic('calendar') + 'Agendar</button><button class="btn sm" data-acao="registrar-atendimento" data-id="' + Hub.esc(p.id) + '">' + Hub.ic('check') + 'Já atendido</button><button class="btn sm" data-acao="pagar-paciente" data-id="' + Hub.esc(p.id) + '">' + Hub.ic('wallet') + 'Pagamento</button></div></div>';
   }
   Hub.telaPacientes = function (el) {
     var E = Hub.estado, todos = Hub.banco.ler('pacientes'); comTermo = {}; Hub.banco.ler('documentos').forEach(function (d) { if (d.categoria === 'termo') comTermo[d.pacienteId] = 1; });

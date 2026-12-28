@@ -3,17 +3,31 @@
   var H0 = 7, H1 = 21, PX = 56, DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   var ESTADOS = { agendada: 'Agendada', realizada: 'Realizada', falta: 'Falta', justificada: 'Falta justificada', remarcada: 'Remarcada', cancelada: 'Cancelada' };
   function min(h) { var p = (h || '0:0').split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function passou(data, hora) { return new Date(data + 'T' + hora) <= new Date(); }
   function ativa(s) { return s.status !== 'cancelada' && s.status !== 'remarcada'; }
   function segunda(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
   function nomeDe(ps, id) { var p = ps.find(function (x) { return x.id === id; }); return p ? p.nome : '(removido)'; }
 
+  /* Sessões que se sobrepõem dividem a largura da coluna, para uma não esconder a outra. */
+  function lados(lista) {
+    var pos = {}, grupo = [], fins = [], limite = 0;
+    function fechar() { grupo.forEach(function (s) { pos[s.id].n = fins.length; }); grupo = []; fins = []; }
+    lista.slice().sort(function (a, b) { return min(a.hora) - min(b.hora); }).forEach(function (s) {
+      var ini = min(s.hora), fim = ini + Math.max(s.min, 30);
+      if (ini >= limite) fechar();
+      var i = fins.findIndex(function (f) { return f <= ini; }); if (i < 0) i = fins.length;
+      fins[i] = fim; limite = Math.max(limite, fim); grupo.push(s); pos[s.id] = { i: i };
+    });
+    fechar(); return pos;
+  }
   function grade(dias) {
     var ss = Hub.banco.ler('sessoes'), ps = Hub.banco.ler('pacientes'), hoje = Hub.hoje(), n = new Date(), horas = '', multi = dias.length > 1;
     for (var i = H0; i < H1; i++) horas += '<span>' + Hub.pad(i) + ':00</span>';
     var cab = multi ? '<div class="gcab"><div class="gcanto"></div>' + dias.map(function (d) { var is = Hub.iso(d); return '<button class="gdia' + (is === hoje ? ' hoje' : '') + '" data-acao="abrir-dia" data-dia="' + is + '"><small>' + DIAS[d.getDay()] + '</small><b>' + d.getDate() + '</b></button>'; }).join('') + '</div>' : '';
     var cols = dias.map(function (d) {
-      var is = Hub.iso(d), ev = ss.filter(function (s) { return s.data === is; }).map(function (s) {
-        return '<div class="evento st-' + Hub.esc(s.status) + '" data-acao="abrir-sessao" data-id="' + Hub.esc(s.id) + '" style="top:' + ((min(s.hora) - H0 * 60) / 60 * PX) + 'px;height:' + Math.max(26, s.min / 60 * PX - 2) + 'px"><b>' + Hub.esc(s.hora) + '</b> ' + Hub.esc(nomeDe(ps, s.pacienteId)) + (s.modalidade === 'online' ? ' <small>online</small>' : '') + '</div>';
+      var is = Hub.iso(d), doDia = ss.filter(function (s) { return s.data === is; }), pos = lados(doDia), ev = doDia.map(function (s) {
+        var p = pos[s.id], lado = p.n > 1 ? ';right:auto;left:calc(' + (p.i * 100 / p.n) + '% + 2px);width:calc(' + (100 / p.n) + '% - 4px)' : '';
+        return '<div class="evento st-' + Hub.esc(s.status) + '" data-acao="abrir-sessao" data-id="' + Hub.esc(s.id) + '" style="top:' + ((min(s.hora) - H0 * 60) / 60 * PX) + 'px;height:' + Math.max(26, s.min / 60 * PX - 2) + 'px' + lado + '"><b>' + Hub.esc(s.hora) + '</b> ' + Hub.esc(nomeDe(ps, s.pacienteId)) + (s.modalidade === 'online' ? ' <small>online</small>' : '') + '</div>';
       }).join('');
       var ag = is === hoje && n.getHours() >= H0 && n.getHours() < H1 ? '<div class="agora" style="top:' + (((n.getHours() - H0) * 60 + n.getMinutes()) / 60 * PX) + 'px"></div>' : '';
       return '<div class="gcol" data-acao="horario-vazio" data-dia="' + is + '">' + ev + ag + '</div>';
@@ -43,7 +57,7 @@
       '<div class="row"><div class="seg">' + seg + '</div><button class="btn primary" data-acao="nova-sessao">' + Hub.ic('plus') + 'Criar</button></div></div>' + corpo;
   };
 
-  Hub.abrirSessao = function (s, data, hora, pacId) {
+  Hub.abrirSessao = function (s, data, hora, pacId, feito) {
     var ps = Hub.banco.ler('pacientes');
     if (!ps.length) { Hub.aviso('Cadastre um paciente primeiro.'); return; }
     var novo = !s, pa = ps.find(function (p) { return p.id === pacId; }) || ps[0];
@@ -51,7 +65,8 @@
     var geral = '<label>Paciente<select id="s-paciente">' + ps.map(function (p) { return Hub.opt(p.id, Hub.esc(p.nome), s.pacienteId); }).join('') + '</select></label>' +
       '<div class="grid2"><label>Data<input type="date" id="s-data" value="' + Hub.esc(s.data) + '" required></label><label>Hora<input type="time" id="s-hora" value="' + Hub.esc(s.hora) + '" required></label></div>' +
       '<div class="grid2"><label>Duração<select id="s-min">' + [30, 45, 50, 60, 90].map(function (n) { return Hub.opt(n, n + ' min', s.min); }).join('') + '</select></label>' +
-      (novo ? '' : '<label>Situação<select id="s-status">' + Object.keys(ESTADOS).map(function (k) { return Hub.opt(k, ESTADOS[k], s.status); }).join('') + '</select></label>') + '</div>';
+      '<label>Situação<select id="s-status">' + (novo ? ['agendada', 'realizada', 'falta', 'justificada'] : Object.keys(ESTADOS)).map(function (k) { return Hub.opt(k, ESTADOS[k], s.status); }).join('') + '</select></label></div>' +
+      (novo ? '<p class="hint">Para lançar um atendimento que já aconteceu, escolha a data em que ele foi feito: a situação muda para “Realizada”.</p>' : '');
     var outras = '<label>Modalidade<select id="s-modo">' + Hub.opt('presencial', 'Presencial', s.modalidade) + Hub.opt('online', 'Online (Meet)', s.modalidade) + '</select></label>' +
       '<div id="s-linkbox"' + (s.modalidade === 'online' ? '' : ' hidden') + '><label>Link do Meet (opcional)<input id="s-link" maxlength="200" placeholder="https://meet.google.com/…" value="' + Hub.esc(s.link || '') + '"></label></div>' +
       (novo ? '<div class="grid2"><label>Repetir<select id="s-repetir">' + Hub.opt(0, 'Não repetir') + Hub.opt(7, 'Toda semana') + Hub.opt(14, 'A cada 15 dias') + '</select></label><label>Quantas sessões<input type="number" id="s-vezes" min="2" max="52" value="4"></label></div><p class="hint">Escolha “Toda semana” para criar de uma vez as sessões do mês.</p>' : '');
@@ -67,13 +82,24 @@
       var base = { pacienteId: f.querySelector('#s-paciente').value, hora: h, min: +f.querySelector('#s-min').value, modalidade: f.querySelector('#s-modo').value, link: Hub.link(f.querySelector('#s-link').value.trim()) }, lista = [];
       if (novo) {
         var pas = +f.querySelector('#s-repetir').value, qtd = pas ? Math.max(2, Math.min(52, +f.querySelector('#s-vezes').value || 4)) : 1, serie = pas ? Hub.id() : '';
-        for (var i = 0; i < qtd; i++) lista.push(Object.assign({}, base, { data: Hub.soma(d, i * pas), status: 'agendada', serie: serie }));
+        var sit = f.querySelector('#s-status').value;
+        if (sit !== 'agendada' && !passou(d, h)) { Hub.aviso('Essa data ainda não chegou. Deixe a situação como “Agendada”.'); return false; }
+        /* na repetição, as datas que ainda não chegaram entram como agendadas */
+        for (var i = 0; i < qtd; i++) { var dia = Hub.soma(d, i * pas); lista.push(Object.assign({}, base, { data: dia, status: passou(dia, h) ? sit : 'agendada', serie: serie })); }
       } else lista.push(Object.assign({}, s, base, { data: d, status: f.querySelector('#s-status').value }));
       var todas = Hub.banco.ler('sessoes');
       var choque = lista.filter(function (x) { return ativa(x) && todas.some(function (o) { return o.id !== x.id && ativa(o) && o.data === x.data && min(x.hora) < min(o.hora) + o.min && min(o.hora) < min(x.hora) + x.min; }); });
       if (choque.length) { Hub.confirmar('Horário em conflito', 'Já existe sessão neste horário em ' + choque.length + (choque.length === 1 ? ' dia' : ' dias') + '. Salvar mesmo assim?', 'Salvar mesmo assim', function () { gravar(lista, d); Hub.fechar(); }); return false; }
       gravar(lista, d);
     }, extra);
+    if (novo) {
+      var campo = function (id) { return document.getElementById(id); }, escolheu = false;
+      var ajustar = function () { if (!escolheu) campo('s-status').value = feito || passou(campo('s-data').value, campo('s-hora').value) ? 'realizada' : 'agendada'; };
+      campo('s-status').addEventListener('change', function () { escolheu = true; });
+      campo('s-data').addEventListener('change', function () { feito = false; ajustar(); });
+      campo('s-hora').addEventListener('change', ajustar);
+      ajustar();
+    }
     document.getElementById('s-modo').addEventListener('change', function () { document.getElementById('s-linkbox').hidden = this.value !== 'online'; });
   };
   function passo(n) {
@@ -111,6 +137,7 @@
   Hub.acoes.vista = function (a) { Hub.estado.vista = a.dataset.v; Hub.mostrar(); };
   Hub.acoes['abrir-dia'] = function (a) { Hub.estado.dia = Hub.dataDe(a.dataset.dia); Hub.estado.vista = 'dia'; Hub.mostrar(); };
   Hub.acoes['nova-sessao'] = function () { Hub.abrirSessao(null, Hub.iso(Hub.estado.dia)); };
+  Hub.acoes['registrar-atendimento'] = function (a) { Hub.abrirSessao(null, Hub.hoje(), null, a.dataset.id, true); };
   Hub.acoes['horario-vazio'] = function (a, e) {
     var t = H0 * 60 + Math.max(0, Math.floor((e.clientY - a.getBoundingClientRect().top) / PX * 2)) * 30;
     Hub.abrirSessao(null, a.dataset.dia, Hub.pad(Math.floor(t / 60)) + ':' + Hub.pad(t % 60));
