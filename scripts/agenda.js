@@ -7,26 +7,13 @@
   function segunda(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
   function nomeDe(ps, id) { var p = ps.find(function (x) { return x.id === id; }); return p ? p.nome : '(removido)'; }
 
-  /* Sessões que se sobrepõem dividem a largura da coluna, para uma não esconder a outra. */
-  function lados(lista) {
-    var pos = {}, grupo = [], fins = [], limite = 0;
-    function fechar() { grupo.forEach(function (s) { pos[s.id].n = fins.length; }); grupo = []; fins = []; }
-    lista.slice().sort(function (a, b) { return min(a.hora) - min(b.hora); }).forEach(function (s) {
-      var ini = min(s.hora), fim = ini + Math.max(s.min, 30);
-      if (ini >= limite) fechar();
-      var i = fins.findIndex(function (f) { return f <= ini; }); if (i < 0) i = fins.length;
-      fins[i] = fim; limite = Math.max(limite, fim); grupo.push(s); pos[s.id] = { i: i };
-    });
-    fechar(); return pos;
-  }
   function grade(dias) {
     var ss = Hub.banco.ler('sessoes'), ps = Hub.banco.ler('pacientes'), hoje = Hub.hoje(), n = new Date(), horas = '', multi = dias.length > 1;
     for (var i = H0; i < H1; i++) horas += '<span>' + Hub.pad(i) + ':00</span>';
     var cab = multi ? '<div class="gcab"><div class="gcanto"></div>' + dias.map(function (d) { var is = Hub.iso(d); return '<button class="gdia' + (is === hoje ? ' hoje' : '') + '" data-acao="abrir-dia" data-dia="' + is + '"><small>' + DIAS[d.getDay()] + '</small><b>' + d.getDate() + '</b></button>'; }).join('') + '</div>' : '';
     var cols = dias.map(function (d) {
-      var is = Hub.iso(d), doDia = ss.filter(function (s) { return s.data === is; }), pos = lados(doDia), ev = doDia.map(function (s) {
-        var p = pos[s.id], lado = p.n > 1 ? ';right:auto;left:calc(' + (p.i * 100 / p.n) + '% + 2px);width:calc(' + (100 / p.n) + '% - 4px)' : '';
-        return '<div class="evento st-' + Hub.esc(s.status) + '" data-acao="abrir-sessao" data-id="' + Hub.esc(s.id) + '" style="top:' + ((min(s.hora) - H0 * 60) / 60 * PX) + 'px;height:' + Math.max(26, s.min / 60 * PX - 2) + 'px' + lado + '"><b>' + Hub.esc(s.hora) + '</b> ' + Hub.esc(nomeDe(ps, s.pacienteId)) + (s.modalidade === 'online' ? ' <small>online</small>' : '') + '</div>';
+      var is = Hub.iso(d), ev = ss.filter(function (s) { return s.data === is; }).map(function (s) {
+        return '<div class="evento st-' + Hub.esc(s.status) + '" data-acao="abrir-sessao" data-id="' + Hub.esc(s.id) + '" style="top:' + ((min(s.hora) - H0 * 60) / 60 * PX) + 'px;height:' + Math.max(26, s.min / 60 * PX - 2) + 'px"><b>' + Hub.esc(s.hora) + '</b> ' + Hub.esc(nomeDe(ps, s.pacienteId)) + (s.modalidade === 'online' ? ' <small>online</small>' : '') + '</div>';
       }).join('');
       var ag = is === hoje && n.getHours() >= H0 && n.getHours() < H1 ? '<div class="agora" style="top:' + (((n.getHours() - H0) * 60 + n.getMinutes()) / 60 * PX) + 'px"></div>' : '';
       return '<div class="gcol" data-acao="horario-vazio" data-dia="' + is + '">' + ev + ag + '</div>';

@@ -9,7 +9,7 @@
   var sb = Hub.sb = window.supabase.createClient(cfg.url, cfg.chave, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   var T = { pacientes: 'pacientes', sessoes: 'sessoes', pagamentos: 'pagamentos', documentos: 'documentos_paciente', planos: 'planos', historico: 'historico_acessos', anexos: 'anexos' };
   var USER = null, D = {}, W = null, P = null, PIN = null, fila = [], conflitos = [], rejeitadas = [], ultima = null;
-  var emEnvio = null, estado = 'parado', sincronizando = false, tmP = null, tmS = null, ouvintes = [], canal = null;
+  var estado = 'parado', sincronizando = false, tmP = null, tmS = null, ouvintes = [], canal = null;
   Object.keys(T).forEach(function (t) { D[t] = []; });
   var num = function (v) { return v === '' || v == null ? null : +v; }, nul = function (v) { return v === '' || v == null ? null : v; };
   var M = {
@@ -31,7 +31,7 @@
   var copia = function (o) { return Object.assign({}, o); };
   var ehRede = function (e) { return !!e && (e.name === 'TypeError' || /failed to fetch|network|load failed|fetch failed|timeout|offline/i.test(String(e.message || ''))); };
   var ehAuth = function (e) { return !!e && (e.status === 401 || e.code === 'PGRST301' || /jwt|not authenticated|invalid token/i.test(String(e.message || ''))); };
-  var pendentesDe = function () { var p = {}; rejeitadas.forEach(function (x) { if (x.op && x.op.tab) p[x.op.tab + ':' + x.op.rid] = x.op; }); fila.forEach(function (op) { if (op.tab) p[op.tab + ':' + op.rid] = op; }); return p; };
+  var pendentesDe = function () { var p = {}; fila.forEach(function (op) { if (op.tab) p[op.tab + ':' + op.rid] = op; }); return p; };
 
   /* ---------- guardar no aparelho ---------- */
   var chave = function (k) { return 'u:' + USER.id + ':' + k; };
@@ -47,8 +47,7 @@
     op.id = Hub.id(); op.t = new Date().toISOString();
     var fim = function () { persistir(); agendarSync(1500); mudar(); };
     if (op.tab && op.tab !== 'historico') {
-      rejeitadas = rejeitadas.filter(function (x) { return !(x.tab === op.tab && x.rid === op.rid); });  /* a alteração nova substitui a recusada */
-      var i = fila.findIndex(function (x) { return x !== emEnvio && x.tab === op.tab && x.rid === op.rid; });
+      var i = fila.findIndex(function (x) { return x.tab === op.tab && x.rid === op.rid; });
       if (i >= 0) {
         var a = fila[i];
         if (op.tipo === 'delete' && a.tipo === 'upsert' && a.base == null) { fila.splice(i, 1); return fim(); }  /* nasceu e morreu offline: nunca chega ao servidor */
@@ -63,30 +62,18 @@
     }
     fila.push(op); fim();
   }
-  function descartarOps(tab, rid) {
-    var outra = function (x) { return !(x.tab === tab && x.rid === rid); };
-    fila = fila.filter(outra); rejeitadas = rejeitadas.filter(outra);
-  }
+  function descartarOps(tab, rid) { fila = fila.filter(function (x) { return !(x.tab === tab && x.rid === rid); }); }
 
   /* ---------- enviar ---------- */
   function executar(op) {
     var tab = T[op.tab];
     if (op.tipo === 'upsert') {
       if (op.tab === 'historico') return sb.from(tab).insert(op.linha).then(function (r) { return r.error ? { erro: r.error } : { ok: true }; });
-      var enviar = function (comVersao) {
-        var q = comVersao && op.base ? sb.from(tab).update(op.linha).eq('id', op.rid).eq('atualizado_em', op.base) : sb.from(tab).upsert(op.linha);
-        return q.select(comVersao ? 'id,atualizado_em' : 'id');
-      };
-      return enviar(true).then(function (r) {
-        /* banco criado por uma versão antiga, sem "atualizado_em": envia assim mesmo (sem detectar conflito) */
-        return r.error && r.error.code === '42703' && /atualizado_em/.test(String(r.error.message || '')) ? enviar(false) : r;
-      }).then(function (r) {
+      var q = op.base ? sb.from(tab).update(op.linha).eq('id', op.rid).eq('atualizado_em', op.base).select('id,atualizado_em') : sb.from(tab).upsert(op.linha).select('id,atualizado_em');
+      return q.then(function (r) {
         if (r.error) return { erro: r.error };
         if (!r.data || !r.data.length) return { conflito: true };
-        var v = r.data[0].atualizado_em || null, rec = D[op.tab].find(function (x) { return x.id === op.rid; }); if (rec) rec._v = v;
-        /* o que foi alterado enquanto este envio estava no ar passa a partir da versão nova */
-        fila.forEach(function (x) { if (x !== op && x.tab === op.tab && x.rid === op.rid) x.base = v; });
-        return { ok: true };
+        var rec = D[op.tab].find(function (x) { return x.id === op.rid; }); if (rec) rec._v = r.data[0].atualizado_em; return { ok: true };
       });
     }
     if (op.tipo === 'delete') return sb.from(tab).delete().eq('id', op.rid).then(function (r) { return r.error ? { erro: r.error } : { ok: true }; });
@@ -125,16 +112,13 @@
   function esvaziar() {
     function proximo() {
       if (!fila.length) return Promise.resolve();
-      var op = fila[0]; emEnvio = op;
-      /* tira da fila exatamente a operação enviada (a fila pode ter mudado durante o envio) */
-      var tirar = function () { var i = fila.indexOf(op); if (i >= 0) fila.splice(i, 1); };
+      var op = fila[0];
       return executar(op).then(function (r) { return r; }, function (e) { return { erro: e }; }).then(function (r) {
-        emEnvio = null;
-        if (r.ok) { tirar(); persistir(); mudar(); return proximo(); }
-        if (r.conflito) return registrarConflito(op).then(function () { tirar(); persistir(); mudar(); return proximo(); });
+        if (r.ok) { fila.shift(); persistir(); mudar(); return proximo(); }
+        if (r.conflito) return registrarConflito(op).then(function () { fila.shift(); persistir(); mudar(); return proximo(); });
         var e = r.erro; if (ehRede(e)) throw { rede: true }; if (ehAuth(e)) throw { auth: true };
         op.falhas = (op.falhas || 0) + 1;
-        if (op.falhas >= 3) { tirar(); if (!op.tab || !fila.some(function (x) { return x.tab === op.tab && x.rid === op.rid; })) rejeitadas.push({ id: Hub.id(), tab: op.tab || op.tipo, tipo: op.tipo, rid: op.rid || null, t: op.t, codigo: (e && (e.code || e.statusCode)) || '', op: op }); persistir(); mudar(); return proximo(); }
+        if (op.falhas >= 3) { fila.shift(); rejeitadas.push({ id: Hub.id(), tab: op.tab || op.tipo, tipo: op.tipo, rid: op.rid || null, t: op.t, codigo: (e && (e.code || e.statusCode)) || '' }); persistir(); mudar(); return proximo(); }
         throw { tentar: true };
       });
     }
@@ -159,8 +143,8 @@
   }
   function puxar() {
     return puxarConta().then(function () {
+      var pend = pendentesDe();
       return Promise.all(Object.keys(T).map(function (t) { return todas(T[t]).then(function (rows) { return [t, rows]; }); })).then(function (rs) {
-        var pend = pendentesDe();  /* calculado só agora: inclui o que foi salvo enquanto baixava */
         rs.forEach(function (x) {
           var t = x[0], mapa = {};
           x[1].forEach(function (r) { var o = M[t].de(r); o._v = r.atualizado_em || null; mapa[o.id] = o; });
@@ -268,11 +252,7 @@
       }
       persistir(); mudar();
     },
-    descartarRejeitada: function (id) { rejeitadas = rejeitadas.filter(function (x) { return x.id !== id; }); persistir(); mudar(); agendarSync(300); },
-    reenviarRejeitadas: function () {
-      rejeitadas = rejeitadas.filter(function (x) { if (!x.op) return true; x.op.falhas = 0; fila.push(x.op); return false; });
-      persistir(); mudar();
-    },
+    descartarRejeitada: function (id) { rejeitadas = rejeitadas.filter(function (x) { return x.id !== id; }); persistir(); mudar(); },
     esquecerDados: function () { return Hub.disco.limpar(); },
     /* ---------- só online ---------- */
     equipe: function () { return Promise.all([sb.from('profiles').select('id,nome,email,papel').order('criado_em'), sb.from('convites').select('id,email').order('criado_em')]).then(function (r) { return { membros: r[0].data || [], convites: r[1].data || [] }; }); },
