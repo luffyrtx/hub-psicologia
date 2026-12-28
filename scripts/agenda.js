@@ -4,6 +4,13 @@
   var ESTADOS = { agendada: 'Agendada', realizada: 'Realizada', falta: 'Falta', justificada: 'Falta justificada', remarcada: 'Remarcada', cancelada: 'Cancelada' };
   function min(h) { var p = (h || '0:0').split(':'); return (+p[0]) * 60 + (+p[1]); }
   function passou(data, hora) { return new Date(data + 'T' + hora) <= new Date(); }
+  /* Mesmo dia da semana e mesma semana do mês (ex.: 2ª terça). Se o mês não tem a 5ª, usa a última. */
+  function mensal(iso, meses) {
+    var d = Hub.dataDe(iso), n = Math.ceil(d.getDate() / 7), ini = new Date(d.getFullYear(), d.getMonth() + meses, 1);
+    var dia = 1 + (d.getDay() - ini.getDay() + 7) % 7 + (n - 1) * 7;
+    if (dia > new Date(ini.getFullYear(), ini.getMonth() + 1, 0).getDate()) dia -= 7;
+    return Hub.iso(new Date(ini.getFullYear(), ini.getMonth(), dia));
+  }
   function ativa(s) { return s.status !== 'cancelada' && s.status !== 'remarcada'; }
   function segunda(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
   function nomeDe(ps, id) { var p = ps.find(function (x) { return x.id === id; }); return p ? p.nome : '(removido)'; }
@@ -69,7 +76,7 @@
       (novo ? '<p class="hint">Já atendeu? Escolha a data em que aconteceu.</p>' : '');
     var outras = '<label>Modalidade<select id="s-modo">' + Hub.opt('presencial', 'Presencial', s.modalidade) + Hub.opt('online', 'Online (Meet)', s.modalidade) + '</select></label>' +
       '<div id="s-linkbox"' + (s.modalidade === 'online' ? '' : ' hidden') + '><label>Link do Meet (opcional)<input id="s-link" maxlength="200" placeholder="https://meet.google.com/…" value="' + Hub.esc(s.link || '') + '"></label></div>' +
-      (novo ? '<div class="grid2"><label>Repetir<select id="s-repetir">' + Hub.opt(0, 'Não repetir') + Hub.opt(7, 'Toda semana') + Hub.opt(14, 'A cada 15 dias') + '</select></label><label>Quantas sessões<input type="number" id="s-vezes" min="2" max="52" value="4"></label></div><p class="hint">Escolha “Toda semana” para criar de uma vez as sessões do mês.</p>' : '');
+      (novo ? '<div class="grid2"><label>Repetir<select id="s-repetir">' + Hub.opt(0, 'Não repetir') + Hub.opt(7, 'Toda semana') + Hub.opt(14, 'A cada 15 dias') + Hub.opt('mes', 'Uma vez por mês') + '</select></label><label>Quantas sessões<input type="number" id="s-vezes" min="2" max="52" value="4"></label></div><p class="hint">A cada 15 dias repete de 2 em 2 semanas. Uma vez por mês mantém o dia da semana (ex.: 2ª terça).</p>' : '');
     var extra = novo ? '' : (s.status === 'agendada' ? '<button type="button" class="btn" data-acao="remarcar" data-id="' + Hub.esc(s.id) + '">Remarcar</button>' : '') + '<button type="button" class="btn danger" data-acao="apagar-sessao" data-id="' + Hub.esc(s.id) + '">' + Hub.ic('trash') + 'Excluir</button>' + ((Hub.banco.conta() || {}).papel === 'secretaria' ? '' : '<button type="button" class="btn" data-acao="abrir-plano" data-id="' + Hub.esc(s.id) + '">' + Hub.ic('file') + 'Plano</button>');
     function gravar(lista, d) {
       lista.forEach(function (x) { Hub.banco.salvar('sessoes', x); });
@@ -81,11 +88,11 @@
       if (!d || !h || isNaN(new Date(d + 'T' + h))) { Hub.aviso('Confira a data e a hora.'); return false; }
       var base = { pacienteId: f.querySelector('#s-paciente').value, hora: h, min: +f.querySelector('#s-min').value, modalidade: f.querySelector('#s-modo').value, link: Hub.link(f.querySelector('#s-link').value.trim()) }, lista = [];
       if (novo) {
-        var pas = +f.querySelector('#s-repetir').value, qtd = pas ? Math.max(2, Math.min(52, +f.querySelector('#s-vezes').value || 4)) : 1, serie = pas ? Hub.id() : '';
+        var rep = f.querySelector('#s-repetir').value, pas = +rep || (rep === 'mes' ? 30 : 0), qtd = pas ? Math.max(2, Math.min(52, +f.querySelector('#s-vezes').value || 4)) : 1, serie = pas ? Hub.id() : '';
         var sit = f.querySelector('#s-status').value;
         if (sit !== 'agendada' && !passou(d, h)) { Hub.aviso('Essa data ainda não chegou. Deixe a situação como “Agendada”.'); return false; }
         /* na repetição, as datas que ainda não chegaram entram como agendadas */
-        for (var i = 0; i < qtd; i++) { var dia = Hub.soma(d, i * pas); lista.push(Object.assign({}, base, { data: dia, status: passou(dia, h) ? sit : 'agendada', serie: serie })); }
+        for (var i = 0; i < qtd; i++) { var dia = rep === 'mes' ? mensal(d, i) : Hub.soma(d, i * pas); lista.push(Object.assign({}, base, { data: dia, status: passou(dia, h) ? sit : 'agendada', serie: serie })); }
       } else lista.push(Object.assign({}, s, base, { data: d, status: f.querySelector('#s-status').value }));
       var todas = Hub.banco.ler('sessoes');
       var choque = lista.filter(function (x) { return ativa(x) && todas.some(function (o) { return o.id !== x.id && ativa(o) && o.data === x.data && min(x.hora) < min(o.hora) + o.min && min(o.hora) < min(x.hora) + x.min; }); });

@@ -11,7 +11,7 @@ Hub.aplicarTema = function (c) {
   box.innerHTML = ''; box.classList.toggle('tem-logo', !!logo);
   if (logo) { var i2 = new Image(); i2.src = logo; i2.alt = ''; i2.className = 'logo-img'; box.appendChild(i2); } else box.innerHTML = '<i class="borb branca"></i>';
   if (logo) ld.src = logo; ld.hidden = !logo; document.getElementById('carregando').classList.toggle('com-logo', !!logo);
-  document.getElementById('tema-btn').innerHTML = Hub.ic(Hub.escuroAgora(c) ? 'sun' : 'moon');
+  document.querySelectorAll('.tema-ic').forEach(function (s) { s.innerHTML = Hub.ic(Hub.escuroAgora(c) ? 'sun' : 'moon'); });
   document.title = c.consultorio || Hub.nome;
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.cor || '#D6336C';
 };

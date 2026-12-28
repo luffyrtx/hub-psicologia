@@ -2,11 +2,12 @@
 (function () {
   Hub.avisosLista = function () {
     var hoje = Hub.hoje(), l = [], ps = Hub.banco.ler('pacientes'), ss = Hub.banco.ler('sessoes'), pg = Hub.banco.ler('pagamentos'), c = Hub.banco.conta() || {};
-    var pend = ss.filter(function (s) { return s.data < hoje && s.status === 'agendada'; }).length;
+    /* inclui as de hoje que já terminaram */
+    var pend = ss.filter(function (s) { if (s.status !== 'agendada') return false; var fim = new Date(s.data + 'T' + s.hora); fim.setMinutes(fim.getMinutes() + (+s.min || 50)); return fim < new Date(); }).length;
     if (pend) l.push(['warn', pend + (pend === 1 ? ' sessão esperando confirmação' : ' sessões esperando confirmação'), 'Marque como realizada ou falta', 'hoje']);
     var at = pg.filter(function (x) { return !x.pago && x.data < hoje; });
     if (at.length) l.push(['bad', at.length + (at.length === 1 ? ' pagamento atrasado' : ' pagamentos atrasados'), Hub.moeda(at.reduce(function (a, x) { return a + (+x.valor || 0); }, 0)), 'atrasados']);
-    ps.filter(function (p) { return p.status === 'ativo' && +p.contratadas; }).forEach(function (p) { var r = Hub.resumo(p); if (r.restantes <= 1) l.push(['warn', 'Pacote acabando: ' + p.nome, r.restantes + ' sessão restante', 'pacientes']); });
+    ps.filter(function (p) { return p.status === 'ativo' && +p.contratadas; }).forEach(function (p) { var r = Hub.resumo(p); if (r.restantes <= 1) l.push(['warn', 'Pacote acabando: ' + p.nome, r.restantes === 1 ? '1 sessão restante' : 'Nenhuma sessão restante', 'pacientes']); });
     ps.filter(function (p) { return p.nasc && p.nasc.slice(5) === hoje.slice(5); }).forEach(function (p) { l.push(['ok', 'Aniversário hoje: ' + p.nome, '', 'pacientes']); });
     if (c.tipo === 'pf') { var sr = pg.filter(function (x) { return x.pago && !x.recibo; }).length; if (sr) l.push(['warn', sr + (sr === 1 ? ' recibo para emitir' : ' recibos para emitir') + ' no Receita Saúde', '', 'financeiro']); }
     return l;

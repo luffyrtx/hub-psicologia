@@ -38,7 +38,7 @@
       box.innerHTML = h;
     });
   };
-  Hub.acoes['sinc-info'] = function () { Hub.estado.aba = 'ajustes'; Hub.mostrar(); window.scrollTo(0, 0); };
+  Hub.acoes['sinc-info'] = function () { Hub.irAjustes('sinc'); };
   Hub.acoes['sinc-agora'] = function () { if (!navigator.onLine) { Hub.aviso('Sem internet agora. Seus dados estão guardados e serão enviados quando voltar.'); return; } Hub.bancoNuvem.reenviarRejeitadas(); Hub.bancoNuvem.sincronizar().then(function () { var s = Hub.bancoNuvem.estadoSinc(); Hub.aviso(s.estado === 'ok' ? 'Tudo sincronizado.' : 'Não foi possível sincronizar agora.'); }); };
   Hub.acoes['conflito-minha'] = function (a) { Hub.bancoNuvem.resolverConflito(a.dataset.id, 'minha'); Hub.aviso('Mantivemos a sua versão.'); Hub.mostrar(); };
   Hub.acoes['conflito-servidor'] = function (a) { Hub.bancoNuvem.resolverConflito(a.dataset.id, 'servidor'); Hub.aviso('Ficou a versão do outro aparelho.'); Hub.mostrar(); };
