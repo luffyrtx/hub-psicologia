@@ -2,8 +2,16 @@
 'use strict';
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell, safeStorage, session } = require('electron');
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), { pathToFileURL } = require('url');
+const atualizar = require('./atualizar.js');
 const { Cofre } = require('./cofre.js');
 const APP_DIR = path.join(__dirname, 'app');
+/* A configuração (URL e chave do Supabase) pode ficar num arquivo "configuracao.js" AO LADO do programa (ou na pasta de dados do app):
+   assim dá para preencher sem refazer o programa. Se não houver, vale o que veio dentro. */
+function configExterna() {
+  const cand = [process.env.HUB_CONFIG, path.join(path.dirname(process.execPath), 'configuracao.js'), path.join(app.getPath('userData'), 'configuracao.js')].filter(Boolean);
+  for (const c of cand) { try { if (fs.statSync(c).isFile() && fs.statSync(c).size < 200000) return c; } catch (e) { } }
+  return null;
+}
 let cofre = null, protegida = false, janela = null;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'hub', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
@@ -80,18 +88,21 @@ function menu() {
     { label: 'Arquivo', submenu: [{ label: 'Abrir a pasta dos dados', click: () => shell.openPath(cofre.pasta) }, { type: 'separator' }, { role: 'quit', label: 'Sair' }] },
     { label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] },
     { label: 'Exibir', submenu: [{ role: 'resetZoom', label: 'Tamanho normal' }, { role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
-    { label: 'Ajuda', submenu: [{ label: 'Sobre o HUB psicologia', click: () => dialog.showMessageBox(janela, { type: 'info', title: 'Sobre', message: 'HUB psicologia ' + app.getVersion(), detail: 'Dados guardados em:\n' + cofre.pasta + '\n\n' + (protegida ? 'Criptografados com uma chave protegida pelo Windows.' : 'Atenção: este computador não oferece proteção do Windows para a chave. Use BitLocker.') }) }] }]));
+    { label: 'Ajuda', submenu: [{ label: 'Procurar atualização', click: () => atualizar.procurar(janela, true) }, { label: 'Sobre o HUB psicologia', click: () => dialog.showMessageBox(janela, { type: 'info', title: 'Sobre', message: 'HUB psicologia ' + app.getVersion(), detail: 'Dados guardados em:\n' + cofre.pasta + '\n\n' + (protegida ? 'Criptografados com uma chave protegida pelo Windows.' : 'Atenção: este computador não oferece proteção do Windows para a chave. Use BitLocker.') }) }] }]));
 }
 app.whenReady().then(() => {
   protocol.handle('hub', req => {
     let p = decodeURIComponent(new URL(req.url).pathname); if (p === '/' || p === '') p = '/index.html';
-    const full = path.normalize(path.join(APP_DIR, p));
-    if (!full.startsWith(APP_DIR + path.sep)) return new Response('proibido', { status: 403 });
+    let full = path.normalize(path.join(atualizar.atual(), p));
+    if (p === '/scripts/configuracao.js') { const ext = configExterna(); if (ext) full = ext; }
+    if (!full.startsWith(atualizar.atual() + path.sep) && !(p === '/scripts/configuracao.js' && full === configExterna())) return new Response('proibido', { status: 403 });
     try { if (!fs.statSync(full).isFile()) throw 0; } catch (e) { return new Response('não encontrado', { status: 404 }); }
     return net.fetch(pathToFileURL(full).toString());
   });
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'notifications'));
   try { abrirCofre(escolherPasta(false)); } catch (e) { dialog.showErrorBox('Não foi possível abrir a pasta dos dados', 'Escolha outra pasta.'); try { abrirCofre(escolherPasta(true)); } catch (x) { app.quit(); return; } }
   menu(); criarJanela();
+  janela.webContents.once('did-finish-load', () => atualizar.procurar(janela, false));
+  setInterval(() => { if (janela) atualizar.procurar(janela, false); }, 15 * 60 * 1000);
 });
 app.on('window-all-closed', () => app.quit());

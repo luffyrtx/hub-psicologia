@@ -275,3 +275,10 @@ label.com-info{position:relative}
 .info-b{position:absolute;top:-3px;right:0;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid var(--accent);background:transparent;color:var(--accent-ink);font:700 12px/1 serif;cursor:pointer}
 .info-t{display:block;margin:4px 0 0;color:var(--muted);font-weight:400}
 .info-t[hidden]{display:none}
+
+/* ---- novidades ---- */
+#nov{position:fixed;inset:0;z-index:999;background:#0009;display:grid;place-items:center;padding:16px}
+#nov>div{width:min(440px,100%);max-height:80dvh;overflow:auto;background:#fff;color:#2b1a22;border-radius:18px;padding:20px}
+#nov h2{font-size:1.2rem;margin:0 0 8px}#nov h3{font-size:.85rem;margin:12px 0 0;opacity:.7}
+#nov button,#nov-reg{margin:8px 8px 0 0;padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:inherit;font:inherit;cursor:pointer}
+#nov button:first-of-type{background:var(--accent);color:#fff}

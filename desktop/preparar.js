@@ -9,4 +9,6 @@ try { const m = /url:\s*'(https:\/\/[^']+)'/.exec(fs.readFileSync(path.join(raiz
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co" + (host ? ' ' + host + ' ' + host.replace('https', 'wss') : '') + "; object-src 'none'; base-uri 'none'; form-action 'none'";
 let html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">').replace(/<link rel="manifest"[^>]*>\n?/, '');
 fs.writeFileSync(path.join(dest, 'index.html'), html);
+fs.copyFileSync(path.join(raiz, 'sw.js'), path.join(dest, 'sw.js'));
+fs.copyFileSync(path.join(raiz, 'version.json'), path.join(dest, 'version.json'));
 console.log('Pasta app preparada.');
