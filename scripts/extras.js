@@ -67,25 +67,10 @@
     });
   }
   setInterval(conferir, 30000);
-  function atualizacoes() {
-    var c = painel('Atualizações'), st = el('p', c, 'Carregando...'), b = el('button', c, 'Verificar agora'), h = el('div', c);
-    var pegar = function (q) { return fetch('version.json' + q, { cache: 'no-store' }).then(function (r) { return r.json(); }); };
-    pegar('').then(function (v) {
-      st.textContent = 'Versão instalada: ' + v.versao;
-      v.historico.forEach(function (x) { el('h3', h, x.data); var u = el('ul', h); x.itens.forEach(function (i) { el('li', u, i.tipo + ': ' + i.texto); }); });
-      b.onclick = function () {
-        if (window.hubDesktop) { st.textContent = 'No computador, use o menu Ajuda → Procurar atualização.'; return; }
-        pegar('?' + Date.now()).then(function (n) {
-          if (n.versao <= v.versao) { st.textContent = 'Seu sistema está atualizado.'; return; }
-          b.closest('#nov').remove(); document.dispatchEvent(new Event('visibilitychange'));
-        }).catch(function () { st.textContent = 'Sem internet para verificar.'; });
-      };
-    });
-  }
   function botao(pai, id, texto, acao) { var b = el('button', pai, texto); b.type = 'button'; b.id = id; b.className = 'ex-b'; b.onclick = acao; return b; }
   function montar() {
     var pe = document.querySelector('#mais-pop .mm-pe');
-    if (pe && !document.getElementById('ex-atual')) botao(pe, 'ex-atual', 'Atualizações', atualizacoes);
+    if (pe && !document.getElementById('ex-atual')) botao(pe, 'ex-atual', 'Atualizações', function () { document.getElementById('mais-pop').hidden = true; window.HubAtualizacoes(); });
     document.querySelectorAll('[data-acao="abrir-plano"][data-id]').forEach(function (p) {
       if (p.parentNode.querySelector('.ex-doc[data-s="' + p.dataset.id + '"]')) return;
       var b = botao(p.parentNode, '', 'Lembrete e PDF', function () { atendimento(p.dataset.id); }); b.classList.add('ex-doc'); b.dataset.s = p.dataset.id;
@@ -93,9 +78,21 @@
     var m = document.getElementById('conteudo');
     if (m && window.Hub && Hub.estado && Hub.estado.aba === 'ajustes' && !document.getElementById('ex-msg')) {
       var d = el('div', m); d.id = 'ex-msg';
-      var t = el('textarea', el('label', d, 'Mensagem de lembrete ao paciente')); t.rows = 4; t.maxLength = 500; t.value = ls('hub_msg').texto || PADRAO;
-      el('small', d, 'Use {nome}, {data}, {hora} e {link}.');
-      botao(d, 'ex-salvar', 'Salvar mensagem', function () { ls('hub_msg', { texto: t.value.trim() }); Hub.aviso('Mensagem salva.'); });
+      var campos = [['nome', '[Nome]', '+ Nome', 'Maria'], ['data', '[Data]', '+ Data', 'dia 05/01'], ['hora', '[Hora]', '+ Hora', '14:00'], ['link', '[Link]', '+ Link da sessão', 'Link: https://meet.google.com/abc-defg-hij']];
+      var trocar = function (texto, de, para) { campos.forEach(function (c) { texto = texto.split(de(c)).join(para(c)); }); return texto; };
+      var t = el('textarea', el('label', d, 'Mensagem de lembrete ao paciente')); t.rows = 5; t.maxLength = 500;
+      t.value = trocar(ls('hub_msg').texto || PADRAO, function (c) { return '{' + c[0] + '}'; }, function (c) { return c[1]; });
+      el('small', d, 'Toque para colocar na mensagem:');
+      var fila = el('div', d), previa;
+      var ver = function () { previa.textContent = trocar(t.value, function (c) { return c[1]; }, function (c) { return c[3]; }); };
+      campos.forEach(function (c) {
+        botao(fila, '', c[2], function () { t.setRangeText(c[1], t.selectionStart, t.selectionEnd, 'end'); t.focus(); ver(); });
+      });
+      el('small', d, 'O paciente vai receber assim (exemplo):');
+      previa = el('p', d); previa.className = 'ex-previa'; t.oninput = ver; ver();
+      botao(d, 'ex-salvar', 'Salvar mensagem', function () {
+        ls('hub_msg', { texto: trocar(t.value.trim(), function (c) { return c[1]; }, function (c) { return '{' + c[0] + '}'; }) }); Hub.aviso('Mensagem salva.');
+      });
     }
   }
   new MutationObserver(montar).observe(document.body, { childList: true, subtree: true });

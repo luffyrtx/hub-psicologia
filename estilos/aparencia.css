@@ -290,3 +290,17 @@ label.com-info{position:relative}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,label{touch-action:manipulation}
 @media(max-width:760px){input,select,textarea{font-size:16px!important}main{overflow-wrap:anywhere}small{font-size:max(12px,.8em)}}
+
+/* ---- tela de atualizações ---- */
+#atu{position:fixed;inset:0;z-index:998;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.atu-in{max-width:900px;margin:0 auto}
+.atu-topo,.atu-st{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.atu-card{border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:16px;padding:16px;margin-top:12px}
+.atu-card small,.atu-card b{display:block}.atu-card summary{cursor:pointer;list-style:none}
+.atu-selo{display:inline-block;margin:8px 6px 0 0;padding:3px 10px;border-radius:99px;font-size:.75rem;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.atu-b{padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.atu-b.cheio{background:var(--accent);color:#fff}
+.atu-busca{width:100%;margin-top:12px}
+#ex-msg{margin-top:16px}
+#ex-msg small{display:block;margin-top:10px;color:var(--muted)}
+.ex-previa{margin:8px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);overflow-wrap:anywhere;white-space:pre-wrap}
