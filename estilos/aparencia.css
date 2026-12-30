@@ -282,3 +282,11 @@ label.com-info{position:relative}
 #nov h2{font-size:1.2rem;margin:0 0 8px}#nov h3{font-size:.85rem;margin:12px 0 0;opacity:.7}
 #nov button,#nov-reg{margin:8px 8px 0 0;padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:inherit;font:inherit;cursor:pointer}
 #nov button:first-of-type{background:var(--accent);color:#fff}
+
+/* ---- lembretes, documentos e conforto no celular ---- */
+.ex-b,#nov a.ex-b{display:inline-block;margin:8px 8px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+#nov input,#ex-msg textarea{display:block;width:100%;margin:6px 0}
+#nov small{display:block}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,label{touch-action:manipulation}
+@media(max-width:760px){input,select,textarea{font-size:16px!important}main{overflow-wrap:anywhere}small{font-size:max(12px,.8em)}}
