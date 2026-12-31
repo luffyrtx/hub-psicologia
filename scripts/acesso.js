@@ -93,19 +93,25 @@
   Hub.acoes['ir-acesso'] = function (a) { Hub.telaAcesso(a.dataset.m); };
   Hub.acoes['ver-senha'] = function (a) { var i = a.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; };
   Hub.acoes.termos = function () { Hub.confirmar('Termos e privacidade', 'O HUB guarda os dados do seu consultório em um banco protegido, separado dos de outras psicólogas, com acesso só por login. Você é a responsável pelos dados dos seus pacientes (LGPD) e pelo sigilo profissional. O conteúdo do prontuário só é visível para a psicóloga. Você pode exportar ou excluir tudo a qualquer momento em Ajustes. Este texto é um modelo e deve ser validado pelo responsável do sistema.', 'Entendi', function () {}, { carregar: false }); };
-  /* Sair: os dados ficam guardados no aparelho (para usar sem internet) ou são apagados daqui. */
+  /* Sair: sai direto. Só pergunta se ficou alteração sem enviar, depois de tentar enviar. */
+  var naoEnviadas = function () { if (Hub.banco !== Hub.bancoNuvem) return 0; var e = Hub.bancoNuvem.estadoSinc(); return e.pendentes + e.rejeitadas + e.conflitos; };
   Hub.acoes.sair = function () {
-    var est = Hub.banco === Hub.bancoNuvem ? Hub.bancoNuvem.estadoSinc() : { pendentes: 0 };
-    document.getElementById('confirmacoes').innerHTML = '<div class="ov alto"><div class="dialogo" role="alertdialog"><h3>Sair do HUB?</h3><p>' + (est.pendentes ? 'Atenção: ' + est.pendentes + ' alteração(ões) ainda não foram enviadas. ' : '') + 'Os dados continuam guardados neste aparelho para você usar sem internet. Para entrar de novo é preciso estar online.</p><div class="rodape-d" style="flex-wrap:wrap"><button class="btn" data-acao="fechar-confirmar">Cancelar</button><button class="btn danger" data-acao="sair-apagar">Sair e apagar os dados daqui</button><button class="btn primary" data-acao="sair-manter">Sair</button></div></div></div>';
+    var tentar = naoEnviadas() && navigator.onLine;
+    if (tentar) Hub.carregando(true, 'Enviando suas alterações…');
+    (tentar ? Hub.bancoNuvem.aguardar() : Promise.resolve()).catch(function () { }).then(function () {
+      var n = naoEnviadas();
+      if (!n) return sairDeVez(false);
+      Hub.carregando(false);
+      Hub.confirmar(n === 1 ? '1 alteração não foi enviada' : n + ' alterações não foram enviadas', 'Se sair agora, o que falta continua guardado só neste aparelho, até você entrar de novo nele.', 'Sair assim mesmo', function () { sairDeVez(false); }, { carregar: false });
+    });
   };
   function sairDeVez(apagar) {
     Hub.carregando(true, 'Saindo…');
     (apagar && Hub.banco === Hub.bancoNuvem ? Hub.bancoNuvem.esquecerDados() : Promise.resolve()).catch(function () { })
       .then(function () { return Hub.pushRemover ? Hub.pushRemover() : null; }).then(function () { return sb.auth.signOut(); }).then(function () { location.reload(); });
   }
-  Hub.acoes['sair-manter'] = function () { Hub.fecharConfirmar(); sairDeVez(false); };
   Hub.acoes['sair-apagar'] = function () {
-    Hub.fecharConfirmar(); var n = Hub.bancoNuvem.estadoSinc().pendentes;
+    var n = naoEnviadas();
     Hub.confirmar('Apagar os dados deste aparelho?', (n ? 'Há ' + n + ' alteração(ões) que ainda não foram enviadas e serão perdidas. ' : '') + 'Para ver os dados de novo será preciso entrar online e baixar tudo outra vez.', 'Sair e apagar', function () { sairDeVez(true); }, { perigo: true, carregar: false });
   };
   Hub.acoes.reentrar = function () { sb.auth.signOut().then(function () { location.reload(); }); };
