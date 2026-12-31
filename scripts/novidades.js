@@ -1,6 +1,7 @@
 /* Atualizações: tela no menu "Mais" e botão pequeno no topo. Nada abre sozinho e só atualiza quando a pessoa pedir. */
 (function () {
   var web = !window.hubDesktop && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0;
+  var programa = window.hubDesktop && window.hubDesktop.atualizacao;
   var atual = null, nova = null, falhou = false, busca = '';
   var ler = function (q) { return fetch('version.json' + q, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
   var logado = function () { var a = document.getElementById('aplicativo'); return !!a && !a.hidden; };
@@ -16,10 +17,11 @@
   /* Só consulta e acende o botão. */
   function procurar(avisar) {
     carregar().then(function () {
-      if (!web) { if (avisar) Hub.aviso(window.hubDesktop ? 'No computador, use o menu Ajuda → Procurar atualização.' : 'Não dá para verificar neste endereço.'); return; }
-      return ler('?' + Date.now()).then(function (n) {
+      if (!web && !programa) { if (avisar) Hub.aviso(window.hubDesktop ? 'Instale a versão nova do programa para atualizar por aqui.' : 'Não dá para verificar neste endereço.'); return; }
+      var consulta = programa ? programa.procurar().then(function (r) { if (r.erro) throw r.erro; return r.nova; }) : ler('?' + Date.now());
+      return consulta.then(function (n) {
         var antes = nova && nova.versao;
-        nova = n.versao > atual.versao ? n : null;
+        nova = n && n.versao > atual.versao ? n : null;
         if (avisar) Hub.aviso(nova ? 'Há uma atualização disponível.' : 'Seu sistema está atualizado.');
         if ((nova && nova.versao) !== antes) redesenhar(); else marcar();
       });
@@ -28,6 +30,7 @@
   function aplicar(botao) {
     botao.disabled = true; botao.textContent = 'Atualizando...';
     var erro = function () { botao.disabled = false; botao.textContent = 'Atualizar agora'; Hub.aviso('Não foi possível atualizar agora. Tente de novo com internet.'); };
+    if (programa) return programa.aplicar().then(function (r) { if (!r.ok) erro(); }, erro);
     navigator.serviceWorker.ready.then(function (r) { return r.update().then(function () { return r; }); }).then(function (r) {
       var sw = r.installing || r.waiting;
       var enviar = function () { var m = new MessageChannel(); m.port1.onmessage = function () { location.reload(); }; r.active.postMessage('atualizar', [m.port2]); };

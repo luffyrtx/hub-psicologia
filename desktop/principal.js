@@ -55,6 +55,8 @@ const externo = u => { try { const x = new URL(u); if (x.protocol === 'https:' |
 const origemOk = e => { try { return e.senderFrame && e.senderFrame.url.startsWith('hub://app/'); } catch (x) { return false; } };
 const resp = fn => (e, ...a) => { if (!origemOk(e)) return { erro: 'origem' }; try { return fn(...a); } catch (x) { return { erro: x.codigo || 'falha' }; } };
 const b = v => Buffer.from(v);
+ipcMain.handle('atu:procurar', e => origemOk(e) ? atualizar.procurar() : { erro: 'origem' });
+ipcMain.handle('atu:aplicar', e => origemOk(e) ? atualizar.aplicar(janela) : { erro: 'origem' });
 ipcMain.handle('disco:info', resp(() => ({ ok: true, pasta: cofre.pasta, protegida, versao: app.getVersion(), plataforma: process.platform })));
 ipcMain.handle('disco:ler', resp(k => { const v = cofre.ler('dados', k); return { ok: true, valor: v ? v.toString('utf8') : null }; }));
 ipcMain.handle('disco:gravar', resp((k, t) => { cofre.gravar('dados', k, b(String(t))); return { ok: true }; }));
@@ -88,7 +90,7 @@ function menu() {
     { label: 'Arquivo', submenu: [{ label: 'Abrir a pasta dos dados', click: () => shell.openPath(cofre.pasta) }, { type: 'separator' }, { role: 'quit', label: 'Sair' }] },
     { label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] },
     { label: 'Exibir', submenu: [{ role: 'resetZoom', label: 'Tamanho normal' }, { role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
-    { label: 'Ajuda', submenu: [{ label: 'Procurar atualização', click: () => atualizar.procurar(janela, true) }, { label: 'Sobre o HUB psicologia', click: () => dialog.showMessageBox(janela, { type: 'info', title: 'Sobre', message: 'HUB psicologia ' + app.getVersion(), detail: 'Dados guardados em:\n' + cofre.pasta + '\n\n' + (protegida ? 'Criptografados com uma chave protegida pelo Windows.' : 'Atenção: este computador não oferece proteção do Windows para a chave. Use BitLocker.') }) }] }]));
+    { label: 'Ajuda', submenu: [{ label: 'Sobre o HUB psicologia', click: () => dialog.showMessageBox(janela, { type: 'info', title: 'Sobre', message: 'HUB psicologia ' + app.getVersion(), detail: 'Dados guardados em:\n' + cofre.pasta + '\n\n' + (protegida ? 'Criptografados com uma chave protegida pelo Windows.' : 'Atenção: este computador não oferece proteção do Windows para a chave. Use BitLocker.') }) }] }]));
 }
 app.whenReady().then(() => {
   protocol.handle('hub', req => {
@@ -102,7 +104,5 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'notifications'));
   try { abrirCofre(escolherPasta(false)); } catch (e) { dialog.showErrorBox('Não foi possível abrir a pasta dos dados', 'Escolha outra pasta.'); try { abrirCofre(escolherPasta(true)); } catch (x) { app.quit(); return; } }
   menu(); criarJanela();
-  janela.webContents.once('did-finish-load', () => atualizar.procurar(janela, false));
-  setInterval(() => { if (janela) atualizar.procurar(janela, false); }, 15 * 60 * 1000);
 });
 app.on('window-all-closed', () => app.quit());

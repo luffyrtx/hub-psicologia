@@ -8,8 +8,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Numerar a versão e montar as novidades
+        run: node publicar.js
       - name: Instalar e gerar
         working-directory: desktop
         run: |
