@@ -5,6 +5,8 @@ const path = require('path'), fs = require('fs'), crypto = require('crypto'), { 
 const atualizar = require('./atualizar.js');
 const { Cofre } = require('./cofre.js');
 const APP_DIR = path.join(__dirname, 'app');
+/* Identidade do programa no Windows: a barra de tarefas usa o mesmo ícone do atalho instalado. */
+app.setAppUserModelId('br.com.hubpsicologia.app');
 /* A configuração (URL e chave do Supabase) pode ficar num arquivo "configuracao.js" AO LADO do programa (ou na pasta de dados do app):
    assim dá para preencher sem refazer o programa. Se não houver, vale o que veio dentro. */
 function configExterna() {
@@ -77,7 +79,7 @@ ipcMain.handle('disco:escolherPasta', resp(() => {
 }));
 
 function criarJanela() {
-  janela = new BrowserWindow({ width: 1280, height: 820, minWidth: 360, minHeight: 560, show: false, autoHideMenuBar: true, title: 'HUB psicologia', backgroundColor: '#FAF5F7', icon: path.join(__dirname, 'app', 'icones', 'icone-512.png'),
+  janela = new BrowserWindow({ width: 1280, height: 820, minWidth: 360, minHeight: 560, show: false, autoHideMenuBar: true, title: 'HUB psicologia', backgroundColor: '#FAF5F7', icon: path.join(__dirname, 'build', 'icone.ico'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true } });
   janela.once('ready-to-show', () => janela.show());
   janela.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('hub://app/')) { e.preventDefault(); externo(u); } });
