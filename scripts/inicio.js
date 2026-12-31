@@ -1,6 +1,6 @@
 /* Liga tudo: monta o menu, abre o app, troca de tela e entende os toques. */
 (function () {
-  var ABAS = [['hoje', 'Hoje', 'home', 'telaHoje'], ['agenda', 'Agenda', 'calendar', 'telaAgenda'], ['pacientes', 'Pacientes', 'users', 'telaPacientes'], ['financeiro', 'Financeiro', 'wallet', 'telaFinanceiro'], ['prontuario', 'Prontuário', 'file', 'telaProntuario'], ['relatorios', 'Relatórios', 'chart', 'telaRelatorios'], ['ajustes', 'Ajustes', 'gear', 'telaAjustes']];
+  var ABAS = [['hoje', 'Hoje', 'home', 'telaHoje'], ['agenda', 'Agenda', 'calendar', 'telaAgenda'], ['pacientes', 'Pacientes', 'users', 'telaPacientes'], ['financeiro', 'Financeiro', 'wallet', 'telaFinanceiro'], ['prontuario', 'Prontuário', 'file', 'telaProntuario'], ['relatorios', 'Relatórios', 'chart', 'telaRelatorios'], ['ajustes', 'Ajustes', 'gear', 'telaAjustes'], ['atualizacoes', 'Atualizações', 'spark', 'telaAtualizacoes']];
   var FIXAS = 4;
   Hub.estado = { dia: new Date(), vista: 'dia', aba: 'hoje', filtroP: 'todos', buscaP: '', filtroF: 'todos', selPg: {}, prPac: '', rel: { periodo: '30', paciente: '', aba: 'painel' } };
   function abas() { var c = Hub.banco.conta(); return ABAS.filter(function (a) { return a[0] !== 'ajustes' && !(a[0] === 'prontuario' && c && c.papel === 'secretaria'); }); }

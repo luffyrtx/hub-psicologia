@@ -291,16 +291,21 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,label{touch-action:manipulation}
 @media(max-width:760px){input,select,textarea{font-size:16px!important}main{overflow-wrap:anywhere}small{font-size:max(12px,.8em)}}
 
-/* ---- tela de atualizações ---- */
-#atu{position:fixed;inset:0;z-index:998;background:var(--bg);color:var(--fg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+/* ---- atualizações ---- */
+.atu-pend{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:99px;min-height:34px;padding:7px 12px;background:#fff;color:#2b1a22;font-weight:700;font-size:.82em;white-space:nowrap}
+.atu-pend[hidden]{display:none}
+@media(max-width:1279px){.atu-pend{padding:7px 9px}.atu-pend span{display:none}}
 .atu-in{max-width:900px;margin:0 auto}
-.atu-topo,.atu-st{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.atu-card{border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:16px;padding:16px;margin-top:12px}
-.atu-card small,.atu-card b{display:block}.atu-card summary{cursor:pointer;list-style:none}
-.atu-selo{display:inline-block;margin:8px 6px 0 0;padding:3px 10px;border-radius:99px;font-size:.75rem;background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.atu-b{padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:inherit;font:inherit;cursor:pointer}
-.atu-b.cheio{background:var(--accent);color:#fff}
-.atu-busca{width:100%;margin-top:12px}
+.atu-busca{margin:0 0 12px}
+.atu-st{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}.atu-st .btn{grid-column:1/-1}
+.atu-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);font-size:1.5em}
+.atu-v{margin-top:12px}.atu-v[open]{border-color:var(--accent)}
+.atu-v summary{cursor:pointer;list-style:none;position:relative;padding-right:28px}.atu-v summary::-webkit-details-marker{display:none}
+.atu-v summary::after{content:"";position:absolute;right:6px;top:6px;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.atu-v[open] summary::after{top:10px;transform:rotate(225deg)}
+.atu-v summary b,.atu-v summary small{display:block}.atu-v summary small{color:var(--muted);margin-top:6px}
+.atu-v .pill{margin:8px 6px 0 0}
+.atu-corpo{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.atu-corpo ul{margin:8px 0 0;padding-left:20px}
 #ex-msg{margin-top:16px}
 #ex-msg small{display:block;margin-top:10px;color:var(--muted)}
 .ex-previa{margin:8px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);overflow-wrap:anywhere;white-space:pre-wrap}

@@ -1,4 +1,4 @@
-/* Mensagem de lembrete, lembrete programado, PDF do atendimento e tela de Atualizações. */
+/* Mensagem de lembrete, lembrete programado e PDF do atendimento. */
 (function () {
   var PADRAO = 'Olá, {nome}! Passando para lembrar da nossa sessão {data} às {hora}. {link}';
   var ls = function (k, v) { if (v === undefined) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } } localStorage.setItem(k, JSON.stringify(v)); };
@@ -69,8 +69,6 @@
   setInterval(conferir, 30000);
   function botao(pai, id, texto, acao) { var b = el('button', pai, texto); b.type = 'button'; b.id = id; b.className = 'ex-b'; b.onclick = acao; return b; }
   function montar() {
-    var pe = document.querySelector('#mais-pop .mm-pe');
-    if (pe && !document.getElementById('ex-atual')) botao(pe, 'ex-atual', 'Atualizações', function () { document.getElementById('mais-pop').hidden = true; window.HubAtualizacoes(); });
     document.querySelectorAll('[data-acao="abrir-plano"][data-id]').forEach(function (p) {
       if (p.parentNode.querySelector('.ex-doc[data-s="' + p.dataset.id + '"]')) return;
       var b = botao(p.parentNode, '', 'Lembrete e PDF', function () { atendimento(p.dataset.id); }); b.classList.add('ex-doc'); b.dataset.s = p.dataset.id;
