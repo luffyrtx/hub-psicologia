@@ -17,7 +17,7 @@
   }
   function desenhar(dados) {
     fechar();
-    var t = el('div', '', document.body); t.id = 'atu'; t.style.background = getComputedStyle(document.body).backgroundColor;
+    var t = el('div', '', document.body); t.id = 'atu';
     var c = el('div', 'atu-in', t), topo = el('div', 'atu-topo', c), tit = el('div', '', topo);
     el('h2', '', tit, 'Atualizações'); el('small', '', tit, 'Novidades e melhorias de cada versão.');
     var x = el('button', 'atu-b', topo, 'Voltar'); x.onclick = function () { depois = dados.versoes.length ? dados.versoes[0].versao : 0; fechar(); };

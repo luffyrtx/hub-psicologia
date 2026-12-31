@@ -278,7 +278,7 @@ label.com-info{position:relative}
 
 /* ---- novidades ---- */
 #nov{position:fixed;inset:0;z-index:999;background:#0009;display:grid;place-items:center;padding:16px}
-#nov>div{width:min(440px,100%);max-height:80dvh;overflow:auto;background:#fff;color:#2b1a22;border-radius:18px;padding:20px}
+#nov>div{width:min(440px,100%);max-height:80dvh;overflow:auto;background:var(--surface);color:var(--fg);border-radius:18px;padding:20px}
 #nov h2{font-size:1.2rem;margin:0 0 8px}#nov h3{font-size:.85rem;margin:12px 0 0;opacity:.7}
 #nov button,#nov-reg{margin:8px 8px 0 0;padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:inherit;font:inherit;cursor:pointer}
 #nov button:first-of-type{background:var(--accent);color:#fff}
@@ -290,10 +290,9 @@ label.com-info{position:relative}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,label{touch-action:manipulation}
 @media(max-width:760px){input,select,textarea{font-size:16px!important}main{overflow-wrap:anywhere}small{font-size:max(12px,.8em)}}
-<<<<<<< HEAD
 
 /* ---- tela de atualizações ---- */
-#atu{position:fixed;inset:0;z-index:998;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+#atu{position:fixed;inset:0;z-index:998;background:var(--bg);color:var(--fg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
 .atu-in{max-width:900px;margin:0 auto}
 .atu-topo,.atu-st{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .atu-card{border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);border-radius:16px;padding:16px;margin-top:12px}
@@ -305,5 +304,3 @@ button,a,label{touch-action:manipulation}
 #ex-msg{margin-top:16px}
 #ex-msg small{display:block;margin-top:10px;color:var(--muted)}
 .ex-previa{margin:8px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);overflow-wrap:anywhere;white-space:pre-wrap}
-=======
->>>>>>> cd876dcc3627c97b7df2ea1d083361c101bbc3f0
