@@ -290,6 +290,7 @@ label.com-info{position:relative}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,label{touch-action:manipulation}
 @media(max-width:760px){input,select,textarea{font-size:16px!important}main{overflow-wrap:anywhere}small{font-size:max(12px,.8em)}}
+<<<<<<< HEAD
 
 /* ---- tela de atualizações ---- */
 #atu{position:fixed;inset:0;z-index:998;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
@@ -304,3 +305,5 @@ button,a,label{touch-action:manipulation}
 #ex-msg{margin-top:16px}
 #ex-msg small{display:block;margin-top:10px;color:var(--muted)}
 .ex-previa{margin:8px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);overflow-wrap:anywhere;white-space:pre-wrap}
+=======
+>>>>>>> cd876dcc3627c97b7df2ea1d083361c101bbc3f0
