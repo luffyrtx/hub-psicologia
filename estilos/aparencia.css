@@ -309,3 +309,21 @@ button,a,label{touch-action:manipulation}
 #ex-msg{margin-top:16px}
 #ex-msg small{display:block;margin-top:10px;color:var(--muted)}
 .ex-previa{margin:8px 0;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* ---- asas que batem (carregamento) e mouse borboleta ---- */
+#carregando .borb3d,#carregando.com-logo .borb3d{display:block;animation:flutua 2s ease-in-out infinite}
+#carregando #ld-logo{display:none}
+#carregando .borb3d .asa.e,#mb .asa.e{clip-path:inset(0 50% 0 0);transform-origin:50% 50%;animation:asa .28s ease-in-out infinite alternate}
+#carregando .borb3d .asa.d,#mb .asa.d{clip-path:inset(0 0 0 50%);transform-origin:50% 50%;animation:asa .28s ease-in-out infinite alternate}
+@keyframes asa{from{transform:scaleX(1)}to{transform:scaleX(.18) skewY(0deg)}}
+@media(prefers-reduced-motion:reduce){#carregando .borb3d{animation:none}#carregando .borb3d .asa{animation:asa .7s ease-in-out infinite alternate}}
+#mb{position:fixed;left:0;top:0;width:34px;height:29px;z-index:2000;pointer-events:none;filter:drop-shadow(0 0 5px var(--accent));display:none}
+#mb .asa{position:absolute;inset:0;background:var(--accent);-webkit-mask:url(../icones/logo-borboleta.png) center/contain no-repeat;mask:url(../icones/logo-borboleta.png) center/contain no-repeat}
+.mb-po,#mb-ponto{position:fixed;z-index:1999;pointer-events:none;border-radius:50%;background:var(--accent);box-shadow:0 0 8px 2px var(--accent)}
+.mb-po{width:5px;height:5px;animation:some .6s ease-out forwards}
+#mb-ponto{width:4px;height:4px;margin:-2px;display:none}
+@keyframes some{to{opacity:0;transform:translateY(10px) scale(.2)}}
+html.mb-on,html.mb-on *{cursor:none!important}
+html.mb-on input,html.mb-on textarea{cursor:text!important}
+#ex-msg input[type=checkbox]{display:inline-block;width:auto;min-height:0}
+#mb{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--accent))}.mb-po,#mb-ponto{box-shadow:0 0 3px 1px #fff,0 0 9px 3px var(--accent)}

@@ -88,6 +88,10 @@
       });
       el('small', d, 'O paciente vai receber assim (exemplo):');
       previa = el('p', d); previa.className = 'ex-previa'; t.oninput = ver; ver();
+      if (window.HubBorboleta) {
+        var l = el('label', d), q = el('input', l); q.type = 'checkbox'; q.checked = localStorage.getItem('hub_borboleta') !== 'nao'; l.appendChild(document.createTextNode(' Borboleta no mouse e no toque'));
+        q.onchange = function () { window.HubBorboleta(q.checked); };
+      }
       botao(d, 'ex-salvar', 'Salvar mensagem', function () {
         ls('hub_msg', { texto: trocar(t.value.trim(), function (c) { return c[1]; }, function (c) { return '{' + c[0] + '}'; }) }); Hub.aviso('Mensagem salva.');
       });
