@@ -356,3 +356,8 @@ html.mb-on input,html.mb-on textarea{cursor:text!important}
 .la-bar{display:flex;align-items:flex-end;gap:12px;height:140px}.la-bar i{flex:1;border-radius:8px 8px 0 0;background:var(--accent);transform-origin:bottom;animation:la-cresce 4s ease-out infinite}
 @keyframes la-cresce{from{transform:scaleY(.1)}40%,to{transform:none}}
 @media(prefers-reduced-motion:reduce){#la-abre,#la-troca{display:none}.la-ondas path,.hero>.la-b,.la-sobe{animation:none}}
+
+/* ---- regras de senha ---- */
+#senha-regras{list-style:none;margin:0 0 12px;padding:0;font-size:.9em;color:var(--muted);display:grid;gap:4px}
+#senha-regras .ok,#senha-igual.ok{color:#17845a}
+#senha-igual{display:block;margin:-4px 0 10px;color:var(--muted)}
